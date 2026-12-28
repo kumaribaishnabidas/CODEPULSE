@@ -62,7 +62,7 @@ def test_repository_snapshots_persist_metrics_and_weekly_activity():
             assert saved is not None
             assert saved.metrics == metrics
             assert saved.weekly_commit_activity == weekly
-            assert saved.captured_at == captured_at
+            assert saved.captured_at.replace(tzinfo=timezone.utc) == captured_at
     finally:
         Base.metadata.drop_all(engine)
         engine.dispose()
