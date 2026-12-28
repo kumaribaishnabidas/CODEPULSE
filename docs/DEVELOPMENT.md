@@ -21,7 +21,7 @@ Run `npm install && npx expo start` from `apps/mobile`. On a physical device, se
 
 ## Current scope
 
-Implemented foundation: account registration/login, JWT session endpoints, GitHub OAuth connection, encrypted credential storage, and public repository metadata synchronization. Live repository insights are now available for imported repositories. The dashboard requests commit counts for the previous 30 days, open and recently merged pull-request counts, open issue counts, and the latest five commits, pull requests, and issues directly from GitHub. These are repository activity indicators, not code-quality scores or individual productivity ratings. No sample metrics are displayed.
+Implemented foundation: account registration/login, JWT session endpoints, GitHub OAuth connection, encrypted credential storage, and public repository metadata synchronization. Live repository insights are now available for imported repositories. The dashboard requests commit counts for the previous 30 days, four consecutive seven-day commit-activity buckets, open and recently merged pull-request counts, open issue counts, and the latest five commits, pull requests, and issues directly from GitHub. These are repository activity indicators, not code-quality scores or individual productivity ratings. No sample metrics are displayed.
 
 ## GitHub integration
 
@@ -47,7 +47,7 @@ Apply schema changes with `alembic upgrade head` from `services/api`. Never expo
 
 ## Repository insights
 
-The insights endpoint uses GitHub's commit search, issue search, commits, pulls, and issues APIs. It does not persist activity snapshots; each request fetches current data from GitHub. Counts cover the 30-day period where indicated, while recent activity lists are capped at five items. GitHub API failures and rate limits are surfaced as API errors rather than replaced with sample values.
+The insights endpoint uses GitHub's commit search, issue search, commits, pulls, and issues APIs. It does not persist activity snapshots; each request fetches current data from GitHub. Counts cover the 30-day period where indicated, weekly commit activity uses four non-overlapping seven-day GitHub commit-search buckets, and recent activity lists are capped at five items. GitHub API failures and rate limits are surfaced as API errors rather than replaced with sample values.
 
 
 ## Static source inspection
