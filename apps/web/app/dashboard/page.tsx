@@ -31,9 +31,14 @@ export default function Dashboard() {
     return data;
   },[]);
   const loadInsights=useCallback(async(id:string)=>{
-    if(!id){setInsights(null);return;}
-    setRefreshing(true);setError('');
-    try{setInsights(await api(`/repositories/${id}/insights`));}
+    if(!id){setInsights(null);setQuality(null);return;}
+    setRefreshing(true);setError('');setQualityError('');setQuality(null);
+    try{
+      const result=await api(`/repositories/${id}/insights`);
+      setInsights(result);
+      try{setQuality(await api(`/repositories/${id}/code-quality`));}
+      catch(e){setQualityError(e instanceof Error?e.message:'Source analysis is temporarily unavailable.');}
+    }
     catch(e){setInsights(null);setError(e instanceof Error?e.message:'Could not load repository insights.');}
     finally{setRefreshing(false);}
   },[api]);
