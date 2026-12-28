@@ -18,14 +18,14 @@ This document translates the supplied SaaS UX and security references into a pra
 | Optimistic updates | Future repository labels, saved filters, and preferences | Use only for reversible mutations; rollback on API failure. Do not optimistically claim imports succeeded. |
 | Skeleton loaders | Dashboard metrics, activity lists, repository panels | Match the final content geometry and retain an accessible loading label. |
 | Command palette | Global quick navigation | Available with the visible Quick navigation control and Ctrl/Cmd+K. |
-| Persistent navigation | Dashboard and integration settings | Keep primary destinations reachable without returning to the landing page. |
+| Persistent navigation | Dashboard and integration settings | Shared responsive workspace sidebar keeps primary destinations reachable. |
 | Loading and empty states | Workspace, repository list, activity, quality panels | Explain what is loading or why there is no data, with a useful next action. |
 | Autosave | Future editable preferences and saved views | Debounce writes, show saved/saving/error state, and never autosave credentials. |
 | Debouncing | Future repository and issue search | Debounce network requests; cancel or ignore stale responses. |
 | Throttling | Future live refresh and telemetry | Bound request frequency and expose the last successful refresh time. |
 | Smart validation | Registration, login, repository import | Validate on the server regardless of client-side checks; preserve entered non-secret fields on recoverable errors. |
-| Bulk actions | GitHub App repository import | Keep the 100-item cap, selection count, and clear selection feedback. |
-| Reusable tables | Future repository and work-queue lists | Use shared sorting, pagination, selection, and empty-state behavior instead of bespoke tables. |
+| Bulk actions | GitHub App repository import | Select individual or filtered visible rows, show selection count, and enforce the 100-item import cap. |
+| Reusable tables | GitHub App repository picker and imported repository list | Shared repository table supports local filtering, sortable name/stars/forks, optional selection, and empty states. Pagination is deferred until the API exposes paginated repository results. |
 | Advanced filtering | Future work queue | Filters must map to supported API query parameters and be reflected in the URL when shareable. |
 | Keyboard shortcuts | Command palette | Keep shortcuts discoverable and avoid hijacking typing in form fields. |
 | Tier indicators | Not currently applicable | Do not display plan badges until real entitlement and billing data exist. |
@@ -82,7 +82,7 @@ Run this checklist for each feature and before production releases.
 - CODEPULSE source-quality indicators are static maintainability signals, not a vulnerability scanner or full security audit.
 - Public-repository anonymous GitHub reads are subject to GitHub's unauthenticated rate limits.
 - GitHub App import is read-only and public-repository-only in the current implementation.
-- Tier-based UI, referral workflows, autosave, live throttled telemetry, and advanced data-table filtering are deliberately deferred until there is a real product/API requirement.
+- Tier-based UI, referral workflows, autosave, live throttled telemetry, skeleton loaders, and advanced server-backed work-queue filtering are deliberately deferred until there is a real product/API requirement.
 - Production security posture cannot be certified from source code alone; deployment configuration and runtime behavior must also be tested.
 
 ## Inspiration and attribution
