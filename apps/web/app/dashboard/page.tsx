@@ -26,6 +26,8 @@ export default function Dashboard() {
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
   const insightsRequest=useRef(0);
+  const activeInsightsRepo=useRef('');
+  const [activityQuery,setActivityQuery]=useState('');
   const api=useCallback(async(path:string)=>{
     const response=await authenticatedFetch(path);
     const data=await response.json();
@@ -34,6 +36,10 @@ export default function Dashboard() {
   },[]);
   const loadInsights=useCallback(async(id:string)=>{
     const requestId=++insightsRequest.current;
+    if(activeInsightsRepo.current!==id){
+      activeInsightsRepo.current=id;
+      setInsights(null);setQuality(null);setQualityError('');
+    }
     if(!id){setInsights(null);setQuality(null);setRefreshing(false);return;}
     setRefreshing(true);setError('');setQualityError('');
     try{
@@ -93,10 +99,20 @@ export default function Dashboard() {
         <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:14}}>
           {[['Commits · 30 days',insights.metrics.commits_last_30_days],['Open pull requests',insights.metrics.open_pull_requests],['Merged PRs · 30 days',insights.metrics.merged_pull_requests_last_30_days],['Open issues',insights.metrics.open_issues]].map(([label,value])=><article className="panel" key={label}><div style={small}>{label}</div><div style={{font:'700 34px Space Grotesk',marginTop:10}}>{value}</div></article>)}
         </section>
-        <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:16,marginTop:18}}>
-          <article className="panel"><h3 style={{font:'600 18px Space Grotesk',marginTop:0}}>Recent commits</h3>{insights.recent_commits.length?insights.recent_commits.map(c=><div key={c.sha} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={c.url} target="_blank" rel="noreferrer"><strong>{c.message||'Commit'}</strong></a><div style={small}>{c.sha} · {c.author} · {c.date?date(c.date):'Date unavailable'}</div></div>):<p style={small}>No commits returned by GitHub for this repository.</p>}</article>
-          <article className="panel"><h3 style={{font:'600 18px Space Grotesk',marginTop:0}}>Pull requests</h3>{insights.recent_pull_requests.length?insights.recent_pull_requests.map(p=><div key={p.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={p.url} target="_blank" rel="noreferrer"><strong>#{p.number} {p.title}</strong></a><div style={small}>{p.state} · {p.author||'Unknown'} · {date(p.updated_at)}</div></div>):<p style={small}>No pull requests returned by GitHub.</p>}</article>
-          <article className="panel"><h3 style={{font:'600 18px Space Grotesk',marginTop:0}}>Open issues</h3>{insights.recent_issues.length?insights.recent_issues.map(i=><div key={i.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={i.url} target="_blank" rel="noreferrer"><strong>#{i.number} {i.title}</strong></a><div style={small}>{i.author||'Unknown'} · {date(i.updated_at)}</div></div>):<p style={small}>No open issues returned by GitHub.</p>}</article>
+        <section className="panel" style={{marginTop:18}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap'}}>
+            <div><h2 style={{font:'600 20px Space Grotesk',margin:'0 0 5px'}}>Recent repository activity</h2><p style={small}>Search commit messages, pull requests, issues and authors.</p></div>
+            <label className="repository-search" style={{maxWidth:360,flex:'1 1 240px'}}>
+              <span aria-hidden="true">⌕</span>
+              <input value={activityQuery} onChange={event=>setActivityQuery(event.target.value)} placeholder="Filter recent activity…" aria-label="Filter recent repository activity" />
+            </label>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:16,marginTop:12}}>
+            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Recent commits</h3>{insights.recent_commits.filter(c=>[c.message,c.author,c.sha].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).length?insights.recent_commits.filter(c=>[c.message,c.author,c.sha].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).map(c=><div key={c.sha} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={c.url} target="_blank" rel="noreferrer"><strong>{c.message||'Commit'}</strong></a><div style={small}>{c.sha} · {c.author} · {c.date?date(c.date):'Date unavailable'}</div></div>):<p style={small}>{activityQuery?'No commits match this filter.':'No commits returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Pull requests</h3>{insights.recent_pull_requests.filter(p=>[p.title,p.author,String(p.number),p.state].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).length?insights.recent_pull_requests.filter(p=>[p.title,p.author,String(p.number),p.state].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).map(p=><div key={p.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={p.url} target="_blank" rel="noreferrer"><strong>#{p.number} {p.title}</strong></a><div style={small}>{p.state} · {p.author||'Unknown'} · {date(p.updated_at)}</div></div>):<p style={small}>{activityQuery?'No pull requests match this filter.':'No pull requests returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Open issues</h3>{insights.recent_issues.filter(i=>[i.title,i.author,String(i.number)].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).length?insights.recent_issues.filter(i=>[i.title,i.author,String(i.number)].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).map(i=><div key={i.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={i.url} target="_blank" rel="noreferrer"><strong>#{i.number} {i.title}</strong></a><div style={small}>{i.author||'Unknown'} · {date(i.updated_at)}</div></div>):<p style={small}>{activityQuery?'No issues match this filter.':'No open issues returned by GitHub.'}</p>}</article>
+          </div>
+          {activityQuery&&<button className="btn ghost" style={{marginTop:10}} onClick={()=>setActivityQuery('')}>Clear activity filter</button>}
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap'}}>
