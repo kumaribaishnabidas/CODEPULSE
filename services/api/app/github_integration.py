@@ -29,7 +29,10 @@ def cipher():
         raise HTTPException(503, "TOKEN_ENCRYPTION_KEY is invalid")
 
 def headers(token):
-    return {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    result = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    if token:
+        result["Authorization"] = f"Bearer {token}"
+    return result
 
 @router.get("/connect")
 def connect(user: User = Depends(current_user)):
@@ -174,6 +177,16 @@ def _public_selected_repositories(available: list[dict], requested_ids: list[int
     if missing:
         raise HTTPException(404, "One or more selected public repositories are not available to this GitHub App installation.")
     return [by_id[repo_id] for repo_id in requested_ids]
+
+
+
+def repository_access_token(connection, repository):
+    """Use a linked user's OAuth token, or anonymous GitHub access for public repos."""
+    if connection:
+        return access_token(connection)
+    if repository.is_private:
+        raise HTTPException(409, "Connect a GitHub account to access this private repository.")
+    return ""
 
 
 @router.post("/app-import")
