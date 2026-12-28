@@ -83,6 +83,7 @@ def test_profile_update_rejects_email_owned_by_another_account(client):
         {"full_name": "  "},
         {"full_name": "A"},
         {"email": "not-an-email"},
+        {"full_name": "Updated Name", "email": None},
     ],
 )
 def test_profile_update_rejects_empty_or_invalid_payloads(client, payload):
