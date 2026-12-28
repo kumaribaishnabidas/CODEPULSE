@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: 'CODEPULSE',
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     url: siteUrl,
