@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
 import WorkQueuePanel from '../../components/WorkQueuePanel';
 import WorkspaceSidebar from '../../components/WorkspaceSidebar';
+import DashboardSkeleton from '../../components/DashboardSkeleton';
 import { authenticatedFetch } from '../../lib-api';
 
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
@@ -73,7 +74,7 @@ export default function Dashboard() {
   return <main className="shell workspace-shell">\n    <WorkspaceSidebar active="dashboard" />
     <div className="workspace-page-actions"><button className="btn ghost" onClick={signOut}>Sign out</button></div>
     <section style={{padding:'58px 0 28px'}}><div className="eyebrow">DEVELOPER INTELLIGENCE</div><h1 style={{font:'700 42px Space Grotesk',letterSpacing:-1.5,margin:'12px 0'}}>{user? `Welcome back, ${user.full_name}`:'Your workspace'}</h1><p className="muted">Repository activity and engineering signals from your connected GitHub account.</p></section>
-    {loading?<div className="panel">Loading your workspace…</div>:repos.length===0?<section className="panel"><div className="eyebrow">WORKSPACE SETUP</div><h2>No repositories connected yet</h2><p className="muted">Connect GitHub and import repositories to start exploring activity, collaboration and maintenance signals grounded in source data.</p>{error&&<p className="notice" role="alert">{error}</p>}<div style={{display:'flex',gap:10,flexWrap:'wrap'}}><a className="btn" href="/settings/integrations">Connect GitHub</a><a className="btn ghost" href="/login">Return to sign in</a></div></section>:<>
+    {loading?<DashboardSkeleton />:repos.length===0?<section className="panel"><div className="eyebrow">WORKSPACE SETUP</div><h2>No repositories connected yet</h2><p className="muted">Connect GitHub and import repositories to start exploring activity, collaboration and maintenance signals grounded in source data.</p>{error&&<p className="notice" role="alert">{error}</p>}<div style={{display:'flex',gap:10,flexWrap:'wrap'}}><a className="btn" href="/settings/integrations">Connect GitHub</a><a className="btn ghost" href="/login">Return to sign in</a></div></section>:<>
       <section className="panel" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
         <div><div className="eyebrow">ACTIVE REPOSITORY</div><div style={{font:'600 20px Space Grotesk',marginTop:8}}>{repos.find(r=>r.id===selected)?.full_name||'Select a repository'}</div><p style={small}>{repos.find(r=>r.id===selected)?.description||'Live repository signals'}</p></div>
         <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><select aria-label="Select repository" value={selected} onChange={e=>{setSelected(e.target.value);loadInsights(e.target.value);}} style={{background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:9,padding:12,maxWidth:280}}>{repos.map(r=><option value={r.id} key={r.id}>{r.full_name}</option>)}</select><button className="btn" disabled={refreshing} onClick={()=>loadInsights(selected)}>{refreshing?'Refreshing…':'Refresh insights'}</button></div>
