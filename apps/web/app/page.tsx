@@ -76,7 +76,7 @@ export default function Home() {
         <details><summary>Does CODEPULSE change my GitHub repositories?</summary><p>The current integrations are designed for read-only repository metadata and activity. CODEPULSE does not create commits, issues, pull requests, or modify repository content.</p></details>
         <details><summary>Are the source-quality results a security audit?</summary><p>No. Source inspection is bounded to an eligible file sample and uses lightweight metrics and heuristics. It does not execute code or replace a full parser, linter, or security review.</p></details>
         <details><summary>Is repository activity continuously streamed?</summary><p>No. The dashboard requests current GitHub data when the workspace loads or a user refreshes it. Historical snapshots are recorded after successful analyses.</p></details>
-        <details><summary>Can I analyze private repositories?</summary><p>The GitHub App import flow currently imports public repositories. Private repository access requires the personal GitHub OAuth path and must be enabled with the required deployment configuration and permissions.</p></details>
+        <details><summary>Can I analyze private repositories?</summary><p>The current GitHub App import and personal OAuth flows support public repository metadata and activity. Private repository access is not available in the current implementation; it would require a separately reviewed permission and security change.</p></details>
       </div>
     </section>
 
