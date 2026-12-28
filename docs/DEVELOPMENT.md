@@ -157,3 +157,11 @@ Refresh tokens are bound to the user ID and unique refresh-session ID stored at 
 ## Account-wide session revocation
 
 The authenticated `POST /api/v1/auth/logout-all` endpoint revokes every active refresh session for the current user. It is intended for a future “sign out all devices” control and can also be used after suspected account compromise. The endpoint is idempotent and does not affect other users' sessions. Existing access JWTs remain valid until their short expiry (currently 20 minutes); refresh-token revocation prevents those sessions from obtaining replacement access tokens. The normal single-device `POST /api/v1/auth/logout` flow remains unchanged.
+
+## Production API configuration validation
+
+The API settings model validates deployment-sensitive configuration at startup. In `APP_ENV=production`, application and JWT secrets must each be at least 32 characters, must not use documented development placeholders, and must differ from one another. SQLite and wildcard CORS origins are rejected, and the frontend URL must use HTTPS. Configure explicit trusted frontend origins in `CORS_ORIGINS`.
+
+GitHub OAuth client ID and secret must be supplied together. When OAuth is enabled, `TOKEN_ENCRYPTION_KEY` is required and must be a valid Fernet key because OAuth access tokens are encrypted at rest. A configured GitHub callback URL must use HTTPS in production. OAuth remains optional when the application is not using the personal GitHub OAuth flow.
+
+Development defaults remain available for local setup. They are not suitable for production. Set production environment variables through the deployment provider's secret manager, not source control. Configuration validation does not replace HTTPS termination, database backups, rate limiting, or deployment-level secret rotation.
