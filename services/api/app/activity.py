@@ -17,7 +17,8 @@ from .rate_limit import rate_limit_auth_endpoint
 router = APIRouter(prefix="/api/v1/repositories", tags=["repository activity"])
 WINDOW_DAYS = 90
 MAX_COMMITS = 50
-MAX_ISSUES_AND_PULLS = 50
+MAX_ISSUES = 50
+MAX_PULL_REQUESTS = 50
 MAX_SNAPSHOTS = 30
 MAX_EVENTS = 100
 
@@ -27,12 +28,25 @@ def _parse_date(value):
         return None
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 
-def build_activity_timeline(commits, issues, snapshots):
-    """Normalize source records into a stable, newest-first event stream."""
+def _event(event_id, event_type, action, title, actor, occurred, url):
+    return {
+        "id": event_id,
+        "type": event_type,
+        "action": action,
+        "title": title[:180],
+        "actor": actor,
+        "occurred_at": occurred.isoformat(),
+        "url": url if isinstance(url, str) else None,
+        "source": "GitHub",
+    }
+
+
+def build_activity_timeline(commits, issues, snapshots, pull_requests=None):
+    """Normalize records into a newest-first feed, including lifecycle transitions."""
     events = []
     for commit in commits:
         if not isinstance(commit, dict):
@@ -51,37 +65,63 @@ def build_activity_timeline(commits, issues, snapshots):
         message = details.get("message")
         if not isinstance(message, str) or not message.strip():
             message = "Commit"
-        events.append({
-            "id": "commit:" + sha,
-            "type": "commit",
-            "title": message.splitlines()[0][:180],
-            "actor": author.get("login") or commit_author.get("name") or "Unknown contributor",
-            "occurred_at": occurred.isoformat(),
-            "url": commit.get("html_url") if isinstance(commit.get("html_url"), str) else None,
-            "source": "GitHub",
-        })
+        events.append(_event(
+            "commit:" + sha, "commit", "committed", message.splitlines()[0],
+            author.get("login") or commit_author.get("name") or "Unknown contributor",
+            occurred, commit.get("html_url"),
+        ))
 
     for item in issues:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or isinstance(item.get("pull_request"), dict):
             continue
         occurred = _parse_date(item.get("created_at"))
         number = item.get("number")
         if not occurred or isinstance(number, bool) or not isinstance(number, int):
             continue
-        is_pull = isinstance(item.get("pull_request"), dict)
         user_data = item.get("user")
         user_data = user_data if isinstance(user_data, dict) else {}
         actor = user_data.get("login") or "Unknown contributor"
-        title = item.get("title") if isinstance(item.get("title"), str) else "Untitled"
-        events.append({
-            "id": ("pull-request:" if is_pull else "issue:") + str(number),
-            "type": "pull_request" if is_pull else "issue",
-            "title": title[:180],
-            "actor": actor,
-            "occurred_at": occurred.isoformat(),
-            "url": item.get("html_url") if isinstance(item.get("html_url"), str) else None,
-            "source": "GitHub",
-        })
+        title = item.get("title") if isinstance(item.get("title"), str) else "Untitled issue"
+        url = item.get("html_url")
+        events.append(_event(
+            f"issue:{number}:opened", "issue", "opened",
+            f"Issue opened: {title}", actor, occurred, url,
+        ))
+        closed = _parse_date(item.get("closed_at"))
+        if closed:
+            events.append(_event(
+                f"issue:{number}:closed", "issue", "closed",
+                f"Issue closed: {title}", "GitHub event", closed, url,
+            ))
+
+    for pull in pull_requests or []:
+        if not isinstance(pull, dict):
+            continue
+        number = pull.get("number")
+        created = _parse_date(pull.get("created_at"))
+        if isinstance(number, bool) or not isinstance(number, int) or not created:
+            continue
+        user_data = pull.get("user")
+        user_data = user_data if isinstance(user_data, dict) else {}
+        actor = user_data.get("login") or "Unknown contributor"
+        title = pull.get("title") if isinstance(pull.get("title"), str) else "Untitled pull request"
+        url = pull.get("html_url")
+        events.append(_event(
+            f"pull-request:{number}:opened", "pull_request", "opened",
+            f"Pull request opened: {title}", actor, created, url,
+        ))
+        merged = _parse_date(pull.get("merged_at"))
+        closed = _parse_date(pull.get("closed_at"))
+        if merged:
+            events.append(_event(
+                f"pull-request:{number}:merged", "pull_request", "merged",
+                f"Pull request merged: {title}", "GitHub event", merged, url,
+            ))
+        elif closed:
+            events.append(_event(
+                f"pull-request:{number}:closed", "pull_request", "closed",
+                f"Pull request closed: {title}", "GitHub event", closed, url,
+            ))
 
     for snapshot in snapshots:
         occurred = snapshot.captured_at
@@ -90,6 +130,7 @@ def build_activity_timeline(commits, issues, snapshots):
         events.append({
             "id": "snapshot:" + snapshot.id,
             "type": "analysis_snapshot",
+            "action": "captured",
             "title": "Source analysis snapshot captured",
             "actor": "CODEPULSE",
             "occurred_at": occurred.astimezone(timezone.utc).isoformat(),
@@ -140,9 +181,16 @@ def repository_activity(
             issues = _validated_list(
                 _github_get(
                     client, f"{base}/issues", token,
-                    {"state": "all", "since": since, "sort": "updated", "direction": "desc", "per_page": MAX_ISSUES_AND_PULLS},
+                    {"state": "all", "since": since, "sort": "updated", "direction": "desc", "per_page": MAX_ISSUES},
                 ),
-                "issue and pull request",
+                "issue",
+            )
+            pull_requests = _validated_list(
+                _github_get(
+                    client, f"{base}/pulls", token,
+                    {"state": "all", "sort": "updated", "direction": "desc", "per_page": MAX_PULL_REQUESTS},
+                ),
+                "pull request",
             )
     except HTTPException:
         raise
@@ -164,7 +212,7 @@ def repository_activity(
         .limit(MAX_SNAPSHOTS)
     ).all()
     events = [
-        event for event in build_activity_timeline(commits, issues, snapshots)
+        event for event in build_activity_timeline(commits, issues, snapshots, pull_requests)
         if (_parse_date(event["occurred_at"]) or since_dt) >= since_dt
     ]
     return {
@@ -175,15 +223,18 @@ def repository_activity(
             "window_days": WINDOW_DAYS,
             "commits_returned": len(commits),
             "commit_sample_capped": len(commits) == MAX_COMMITS,
-            "issues_and_pull_requests_returned": len(issues),
-            "issue_sample_capped": len(issues) == MAX_ISSUES_AND_PULLS,
+            "issues_returned": len(issues),
+            "issue_sample_capped": len(issues) == MAX_ISSUES,
+            "pull_requests_returned": len(pull_requests),
+            "pull_request_sample_capped": len(pull_requests) == MAX_PULL_REQUESTS,
             "snapshots_returned": len(snapshots),
             "events_returned": len(events),
             "event_limit": MAX_EVENTS,
         },
         "methodology": [
-            "Timeline covers the most recent 90 days and is limited to 50 commits, 50 issues and pull requests, and 30 analysis snapshots.",
-            "GitHub issues and pull requests are represented by their creation date; commits use the Git commit author date.",
+            "Timeline covers the most recent 90 days and is limited to 50 commits, 50 issues, 50 pull requests, 30 source-analysis snapshots, and 100 rendered events.",
+            "Pull requests and issues can produce separate opened and closed or merged events. GitHub provides lifecycle timestamps but does not identify the person who performed each transition in these list responses, so lifecycle actors are labeled GitHub event.",
+            "Commits use the Git commit author date. Issue and pull-request records are sampled by recent updates; events outside the 90-day window are filtered out.",
             "Analysis snapshots are local CODEPULSE records. No repository code is executed.",
             "The timeline is a bounded activity view, not a measure of individual productivity or engineering quality.",
         ],
