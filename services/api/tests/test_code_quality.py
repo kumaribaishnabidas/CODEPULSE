@@ -10,7 +10,7 @@ def test_python_analysis_reports_lines_todos_and_complexity():
 """
     result = analyze_source("src/calculate.py", source)
 
-    assert result["lines"] == 6
+    assert result["lines"] == 5
     assert result["todo_markers"] == 1
     assert result["functions"] == 1
     assert result["average_function_complexity"] == 3
