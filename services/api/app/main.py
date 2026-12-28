@@ -7,6 +7,7 @@ from .auth import router as auth_router
 from .config import settings
 from .database import engine
 from .github_integration import router as github_router
+from .insights import router as insights_router
 
 app = FastAPI(
     title="CODEPULSE API",
@@ -22,6 +23,7 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(github_router)
+app.include_router(insights_router)
 
 
 @app.get("/health", tags=["operations"])
