@@ -8,6 +8,7 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query
 from fastapi.responses import RedirectResponse
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from .auth import current_user
 from .config import settings
@@ -52,6 +53,24 @@ def raise_for_github_rate_limit(response: httpx.Response) -> None:
         "GitHub API rate limit reached. Try again later.",
         headers=headers_out or None,
     )
+
+def commit_repository_changes(db: Session) -> None:
+    """Commit a complete repository sync/import or roll the transaction back."""
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            409,
+            "Repository data changed concurrently. Retry the synchronization.",
+        )
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            503,
+            "Repository data could not be saved. No synchronization changes were applied.",
+        )
+
 
 def consume_oauth_state(db: Session, nonce: str, user_id: str) -> bool:
     """Atomically consume a valid OAuth nonce once across all API workers."""
@@ -173,7 +192,7 @@ def sync_repositories(user: User = Depends(current_user), db: Session = Depends(
         else:
             db.add(Repository(user_id=user.id, github_repo_id=str(item["id"]), **fields))
     connection.last_synced_at = datetime.now(timezone.utc)
-    db.commit()
+    commit_repository_changes(db)
     return {"synced": len(all_repos)}
 
 @router.get("/repositories")
@@ -310,7 +329,7 @@ def import_app_repositories(
             )
             imported += 1
 
-    db.commit()
+    commit_repository_changes(db)
     return {
         "imported": imported,
         "updated": updated,
