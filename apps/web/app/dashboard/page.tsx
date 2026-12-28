@@ -201,7 +201,7 @@ export default function Dashboard() {
             <div><h2 style={{font:'600 20px Space Grotesk',margin:'0 0 5px'}}>Recent repository activity</h2><p style={small}>Search commit messages, pull requests, issues and authors.</p></div>
             <label className="repository-search" style={{maxWidth:360,flex:'1 1 240px'}}>
               <span aria-hidden="true">⌕</span>
-              <input type="search" value={activityQuery} onChange={event=>setActivityQuery(event.target.value)} placeholder="Filter recent activity…" aria-label="Filter recent repository activity" aria-keyshortcuts="Escape" />
+              <input type="search" value={activityQuery} onChange={event=>setActivityQuery(event.target.value)} placeholder="Filter recent activity…" aria-label="Filter recent repository activity" />
             </label>
           </div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:16,marginTop:12}}>
