@@ -75,7 +75,7 @@ The endpoint inspects up to 50 open pull requests and 50 open issues, requesting
 
 ## GitHub App via Vercel Connect
 
-The web app has a server-only route at `GET /connect/github/repositories`. It validates the caller's CODEPULSE access token with the FastAPI `/api/v1/auth/me` endpoint, requests a short-lived GitHub installation token with `getToken('github/killer', { subject: { type: 'app' } })`, and returns public repository metadata only. The installation token is never returned to the browser or written to logs or persistent storage.
+The web app has a server-only route at `GET /connect/github/repositories`. It validates the caller's CODEPULSE access token with the FastAPI `/api/v1/auth/me` endpoint, requests a short-lived GitHub installation token with `getToken('github/killer', { subject: { type: 'app' } })`, and returns public repository metadata only, paginating through up to 1,000 repositories per request. The installation token is never returned to the browser or written to logs or persistent storage.
 
 Before using this feature:
 
