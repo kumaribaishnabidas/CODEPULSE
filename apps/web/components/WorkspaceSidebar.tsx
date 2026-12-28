@@ -1,4 +1,4 @@
-type WorkspaceSidebarProps = { active: 'dashboard' | 'integrations' };
+type WorkspaceSidebarProps = { active: 'dashboard' | 'integrations' | 'profile' };
 
 export default function WorkspaceSidebar({ active }: WorkspaceSidebarProps) {
   return (
@@ -8,6 +8,7 @@ export default function WorkspaceSidebar({ active }: WorkspaceSidebarProps) {
       <nav className="workspace-nav">
         <a className={active === 'dashboard' ? 'active' : ''} href="/dashboard"><span aria-hidden="true">▦</span> Overview</a>
         <a className={active === 'integrations' ? 'active' : ''} href="/settings/integrations"><span aria-hidden="true">⌘</span> Integrations</a>
+        <a className={active === 'profile' ? 'active' : ''} href="/profile"><span aria-hidden="true">◉</span> Profile</a>
       </nav>
       <div className="workspace-sidebar-bottom">
         <div className="workspace-sidebar-note"><span className="status-dot" /> Connected data, clear signals.</div>
