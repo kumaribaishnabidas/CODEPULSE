@@ -11,12 +11,19 @@ from .config import settings
 from .database import engine
 from .github_integration import router as github_router
 from .insights import router as insights_router
+from .security_headers import apply_security_headers
 
 app = FastAPI(
     title="CODEPULSE API",
     version="0.1.0",
     description="Developer Intelligence Platform API",
 )
+@app.middleware("http")
+async def add_browser_security_headers(request, call_next):
+    response = await call_next(request)
+    return apply_security_headers(response)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
