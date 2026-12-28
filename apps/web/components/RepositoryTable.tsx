@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 export type RepositoryTableRow = {
   id: string | number;
@@ -44,6 +44,11 @@ export default function RepositoryTable({
   }, [repositories, query, sortBy, direction]);
   const selectedVisible = visible.filter((repo) => selectedIds.includes(repo.id));
   const allVisibleSelected = visible.length > 0 && selectedVisible.length === visible.length;
+  const selectAllRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = selectedVisible.length > 0 && !allVisibleSelected;
+  }, [selectedVisible.length, allVisibleSelected]);
 
   function toggleSort(next: typeof sortBy) {
     if (sortBy === next) setDirection((value) => value === 'asc' ? 'desc' : 'asc');
@@ -71,16 +76,16 @@ export default function RepositoryTable({
           <span aria-hidden="true">⌕</span>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter by repository, description or language…" aria-label="Filter repositories" />
         </label>
-        <span className="repository-count">{visible.length} of {repositories.length} repositories</span>
+        <span className="repository-count" aria-live="polite" aria-atomic="true">{visible.length} of {repositories.length} repositories</span>
       </div>
       <div className="repository-table-scroll">
         <table className="repository-table">
           <thead><tr>
-            {onSelectionChange && <th className="selection-cell"><input type="checkbox" aria-label="Select all visible repositories" checked={allVisibleSelected} onChange={(event) => toggleVisible(event.target.checked)} /></th>}
-            <th><button type="button" onClick={() => toggleSort('name')}>Repository {sortBy === 'name' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
+            {onSelectionChange && <th className="selection-cell"><input ref={selectAllRef} type="checkbox" aria-label="Select all visible repositories" checked={allVisibleSelected} onChange={(event) => toggleVisible(event.target.checked)} /></th>}
+            <th aria-sort={sortBy === 'name' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" onClick={() => toggleSort('name')}>Repository {sortBy === 'name' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
             <th>Language</th>
-            <th><button type="button" onClick={() => toggleSort('stars')}>Stars {sortBy === 'stars' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
-            <th><button type="button" onClick={() => toggleSort('forks')}>Forks {sortBy === 'forks' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
+            <th aria-sort={sortBy === 'stars' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" onClick={() => toggleSort('stars')}>Stars {sortBy === 'stars' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
+            <th aria-sort={sortBy === 'forks' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" onClick={() => toggleSort('forks')}>Forks {sortBy === 'forks' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
           </tr></thead>
           <tbody>
             {visible.map((repo) => <tr key={repo.id}>
@@ -92,7 +97,7 @@ export default function RepositoryTable({
           </tbody>
         </table>
       </div>
-      {onSelectionChange && <p className="repository-table-footnote">{selectedIds.length} selected · maximum {selectionLimit}. Select all applies to the filtered rows.</p>}
+      {onSelectionChange && <p className="repository-table-footnote">{selectedIds.length} selected · maximum {selectionLimit}. Select all applies to the filtered rows.{selectedIds.length >= selectionLimit ? ' Selection limit reached.' : ''}</p>}
     </section>
   );
 }
