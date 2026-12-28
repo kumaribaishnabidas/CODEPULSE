@@ -159,7 +159,6 @@ def access_token(row):
     except InvalidToken:
         raise HTTPException(500, "Stored GitHub credential cannot be decrypted")
 
-@router.post("/repositories/sync", dependencies=[Depends(rate_limit_auth_endpoint("github_sync", 10, 60))])
 def validate_sync_repository_payload(items):
     """Reject malformed or duplicate GitHub records before changing local data."""
     if not isinstance(items, list):
@@ -216,6 +215,7 @@ def apply_repository_sync(db: Session, user: User, connection: GitHubConnection,
 
 
 
+@router.post("/repositories/sync", dependencies=[Depends(rate_limit_auth_endpoint("github_sync", 10, 60))])
 def sync_repositories(user: User = Depends(current_user), db: Session = Depends(get_db)):
     connection = db.scalar(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
     if not connection:
