@@ -129,3 +129,39 @@ button,select{color:inherit}
 .command-empty{padding:24px 14px;color:#9ba9bf;text-align:center;font-size:13px}
 .command-footer{display:flex;justify-content:flex-end;gap:17px;padding:11px 16px;border-top:1px solid #293a52;color:#788aa3;font-size:10px}
 @media(max-width:600px){.command-trigger{right:14px;bottom:14px}.command-trigger>span:nth-child(2){display:none}.command-overlay{padding-top:9vh}.command-footer{justify-content:space-between;gap:7px;font-size:9px}}
+
+/* Persistent workspace navigation and reusable repository table */
+.workspace-shell{width:auto;max-width:none;margin:0;padding:34px 42px 64px 286px;min-height:100vh}
+.workspace-sidebar{position:fixed;z-index:30;inset:0 auto 0 0;width:246px;display:flex;flex-direction:column;padding:28px 18px 20px;background:#0b1422;border-right:1px solid #24334b}
+.workspace-sidebar .brand{padding:4px 10px 28px;font-size:22px}
+.workspace-label{padding:12px 11px;color:#6f8199;font-size:9px;font-weight:700;letter-spacing:1.6px}
+.workspace-nav{display:grid;gap:6px}
+.workspace-nav a{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid transparent;border-radius:9px;color:#9ba9bf;font-size:13px;transition:background .18s,border-color .18s,color .18s}
+.workspace-nav a span{width:18px;text-align:center;color:#7f91a9;font-size:16px}
+.workspace-nav a:hover,.workspace-nav a.active{background:#142438;border-color:#2b4355;color:#edf2ff}
+.workspace-nav a.active span{color:var(--mint)}
+.workspace-sidebar-bottom{display:grid;gap:15px;margin-top:auto;padding:14px 10px 4px;border-top:1px solid #24334b}
+.workspace-sidebar-note{display:flex;align-items:center;gap:8px;color:#8e9eb4;font-size:11px}
+.workspace-back-link{color:#8191a8;font-size:11px}
+.workspace-back-link:hover{color:var(--mint)}
+.repository-table-wrap{margin-top:14px;border:1px solid #263750;border-radius:13px;background:#0d1727;overflow:hidden}
+.repository-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border-bottom:1px solid #263750}
+.repository-search{display:flex;align-items:center;gap:9px;flex:1;max-width:460px;padding:9px 11px;border:1px solid #31415c;border-radius:8px;color:var(--mint)}
+.repository-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#edf2ff;font:12px 'DM Sans',sans-serif}
+.repository-search input::placeholder{color:#71829b}
+.repository-count,.repository-table-footnote{color:#8191a8;font-size:11px}
+.repository-table-scroll{overflow-x:auto}
+.repository-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px;min-width:570px}
+.repository-table th{padding:11px 13px;background:#111e30;color:#8294ad;font-size:9px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.repository-table th button{padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.repository-table td{padding:13px;border-top:1px solid #202f45;color:#b7c4d6;vertical-align:middle}
+.repository-table tbody tr:hover{background:#132238}
+.repository-table .selection-cell{width:38px;text-align:center}
+.repository-table input[type=checkbox]{accent-color:#65e0c1;width:15px;height:15px;cursor:pointer}
+.repository-name-cell a{display:block;color:#e6edf8;font-weight:600}
+.repository-name-cell a:hover{color:var(--mint)}
+.repository-name-cell small{display:block;max-width:390px;margin-top:4px;overflow:hidden;color:#8191a8;text-overflow:ellipsis;white-space:nowrap}
+.repository-empty{padding:28px!important;text-align:center;color:#8191a8!important}
+.repository-table-footnote{margin:0;padding:11px 14px;border-top:1px solid #263750}
+@media(max-width:800px){.workspace-shell{padding:92px 18px 40px}.workspace-sidebar{inset:0 0 auto;width:auto;height:66px;flex-direction:row;align-items:center;padding:8px 16px;border-right:0;border-bottom:1px solid #24334b}.workspace-sidebar .brand{padding:0;margin-right:auto;font-size:20px}.workspace-label,.workspace-sidebar-bottom{display:none}.workspace-nav{display:flex;gap:6px}.workspace-nav a{padding:9px 10px;font-size:11px}.workspace-nav a span{display:none}}
+@media(max-width:520px){.workspace-sidebar{height:60px;padding:7px 12px}.workspace-sidebar .brand{font-size:17px}.workspace-nav a{padding:8px;font-size:10px}.workspace-shell{padding:82px 13px 32px}.repository-table-toolbar{align-items:stretch;flex-direction:column}.repository-search{max-width:none}.repository-count{padding-left:2px}}
