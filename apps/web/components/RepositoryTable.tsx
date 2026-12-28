@@ -29,10 +29,15 @@ export default function RepositoryTable({
   emptyMessage = 'No repositories match this view.',
 }: Props) {
   const [query, setQuery] = useState('');
+  const [filterQuery, setFilterQuery] = useState('');
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setFilterQuery(query), 180);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
   const [sortBy, setSortBy] = useState<'name' | 'stars' | 'forks'>('name');
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc');
   const visible = useMemo(() => {
-    const term = query.trim().toLowerCase();
+    const term = filterQuery.trim().toLowerCase();
     return repositories
       .filter((repo) => !term || [repo.full_name, repo.description || '', repo.language || ''].some((value) => value.toLowerCase().includes(term)))
       .sort((a, b) => {
@@ -41,7 +46,7 @@ export default function RepositoryTable({
           : sortBy === 'stars' ? a.stars - b.stars : a.forks - b.forks;
         return direction === 'asc' ? comparison : -comparison;
       });
-  }, [repositories, query, sortBy, direction]);
+  }, [repositories, filterQuery, sortBy, direction]);
   const selectedVisible = visible.filter((repo) => selectedIds.includes(repo.id));
   const allVisibleSelected = visible.length > 0 && selectedVisible.length === visible.length;
   const selectAllRef = useRef<HTMLInputElement>(null);
@@ -74,7 +79,7 @@ export default function RepositoryTable({
       <div className="repository-table-toolbar">
         <label className="repository-search">
           <span aria-hidden="true">⌕</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter by repository, description or language…" aria-label="Filter repositories" />
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Filter by repository, description or language…" aria-label="Filter repositories" />
         </label>
         <span className="repository-count" aria-live="polite" aria-atomic="true">{visible.length} of {repositories.length} repositories</span>
       </div>
