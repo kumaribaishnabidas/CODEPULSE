@@ -67,7 +67,7 @@ Run this checklist for each feature and before production releases.
 - [ ] Use parameterized ORM/database operations and least-privilege database credentials.
 - [ ] Require TLS for production API, database, and GitHub communication.
 - [ ] Keep dependencies pinned or lockfile-controlled and review high/critical advisories before release.
-- [ ] Run secret scanning and dependency scanning in CI; investigate findings rather than suppressing them blindly.
+- [x] Run repository-history secret scanning in CI and dependency-review checks on pull requests; investigate findings rather than suppressing them blindly. Weekly Dependabot updates are enabled for API, web, mobile, and GitHub Actions dependencies.
 - [ ] Review uploaded/imported content as untrusted input and bound file sizes, pagination, and analysis work.
 
 ### Operational verification
