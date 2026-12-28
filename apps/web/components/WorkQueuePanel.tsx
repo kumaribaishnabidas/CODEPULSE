@@ -40,6 +40,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
   const [data, setData] = useState<WorkQueue | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -60,7 +61,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
     }
     if (repositoryId) void load();
     return () => { active = false; };
-  }, [repositoryId]);
+  }, [repositoryId, retryCount]);
 
   const groups: Array<{ key: keyof WorkQueue['queues']; title: string; count: number }> = data ? [
     { key: 'stale_pull_requests', title: 'Stale pull requests · 7+ days', count: data.summary.stale_pull_requests },
@@ -76,7 +77,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
       <h2 style={{ font: '600 22px Space Grotesk', margin: '8px 0' }}>Repository attention queue</h2>
       <p style={muted}>Find open work that may need triage, ownership or review.</p>
       {loading ? <p style={muted}>Loading open pull requests and issues…</p> :
-        error ? <p className="notice" role="alert">{error}</p> :
+        error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry queue</button></div> :
         data ? <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, marginTop: 16 }}>
             {[
