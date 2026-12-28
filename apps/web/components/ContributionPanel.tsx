@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../lib-api';
 import { summarizeCommitTrend } from '../lib/contribution-analytics.mjs';
+import { serializeCsv } from '../lib/snapshot-csv.mjs';
 
 type Contributor = {
   login: string | null;
@@ -38,6 +39,49 @@ const panel: React.CSSProperties = {
   background: '#101a2a', border: '1px solid #24334b', borderRadius: 16, padding: 20,
 };
 const muted: React.CSSProperties = { color: '#9ba9bf', fontSize: 13 };
+
+function downloadContributionCsv(data: Contributions) {
+  const rows: unknown[][] = [
+    ['CODEPULSE contribution analytics'],
+    ['Generated at', data.generated_at],
+    [],
+    ['Collaboration metrics'],
+    ['Pull requests sampled', data.collaboration.pull_requests_in_sample],
+    ['Pull requests with review data', data.collaboration.reviewed_pull_requests],
+    ['Average first review hours', data.collaboration.average_first_review_hours],
+    ['Merged pull requests with duration', data.collaboration.merged_pull_requests_with_duration],
+    ['Average merge hours', data.collaboration.average_merge_hours],
+    [],
+    ['Weekly commit trend'],
+    ['Week starting', 'Commits'],
+    ...data.commit_trend.map(week => [week.week_start, week.commits]),
+    [],
+    ['Contributor activity'],
+    ['Contributor', 'GitHub login', 'Commits', 'Authored pull requests', 'Merged pull requests', 'Reviews given'],
+    ...data.contributors.map(person => [
+      person.display_name,
+      person.login,
+      person.commits,
+      person.authored_pull_requests,
+      person.merged_pull_requests,
+      person.reviews_given,
+    ]),
+    [],
+    ['Sampling scope'],
+    ['Commits returned', data.scope.commits_returned],
+    ['Commit sample capped', data.scope.commit_sample_capped],
+    ['Pull requests returned', data.scope.pull_requests_returned],
+    ['Review lookups performed', data.scope.review_lookups_performed],
+    ['Reviews sampled', data.scope.reviews_sampled],
+  ];
+  const blob = new Blob([serializeCsv(rows)], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'codepulse-contribution-analytics.csv';
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function duration(value: number | null) {
   if (value === null) return 'Not enough data';
@@ -84,7 +128,10 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
           <h2 style={{ font: '600 22px Space Grotesk', margin: '8px 0' }}>Contributions & collaboration</h2>
           <p style={muted}>Observable GitHub activity across contributors, pull requests and reviews.</p>
         </div>
-        {data && <span style={muted}>Updated {new Date(data.generated_at).toLocaleString()}</span>}
+        {data && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span style={muted}>Updated {new Date(data.generated_at).toLocaleString()}</span>
+          <button className="btn ghost" onClick={() => downloadContributionCsv(data)}>Export contribution CSV</button>
+        </div>}
       </div>
       {loading ? <p className="muted">Loading contribution data from GitHub…</p> :
         error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry contributions</button></div> :
