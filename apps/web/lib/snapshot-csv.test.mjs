@@ -10,7 +10,7 @@ test('serializes rows with RFC-style quoting for commas, quotes and newlines', (
 });
 
 test('neutralizes spreadsheet formula strings without changing numeric negatives', () => {
-  assert.equal(serializeCsv([['=SUM(A1:A2)', '+cmd', '-cmd', '@value', -4, 0]]), "'=SUM(A1:A2),'+cmd,'-cmd,'@value,-4,0\r\n");
+  assert.equal(serializeCsv([['=SUM(A1:A2)', '+cmd', '-cmd', '@value', '  =1+1', '\\t@SUM(A1:A2)', -4, 0]]), "'=SUM(A1:A2),'+cmd,'-cmd,'@value,-4,0\r\n");
 });
 
 test('handles empty data and rejects malformed row structures', () => {
