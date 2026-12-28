@@ -109,9 +109,10 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
       <h2 style={{ font: '600 22px system-ui', margin: '8px 0' }}>Repository attention queue</h2>
       <p style={muted}>Find open work that may need triage, ownership or review.</p>
       {loading && !data ? <div className="dashboard-skeleton" role="status" aria-label="Loading repository attention queue"><div className="skeleton-heading"><i /><i /><i /></div><div className="skeleton-panels"><div className="skeleton-card skeleton-list"><i /><i /><i /><i /></div><div className="skeleton-card skeleton-list"><i /><i /><i /><i /></div><div className="skeleton-card skeleton-list"><i /><i /><i /><i /></div></div></div> :
-        error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry queue</button></div> :
+        error && !data ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry queue</button></div> :
         data ? <>
           {loading && <p style={muted} role="status">Refreshing queue. Showing the last successful results until the update completes.</p>}
+          {error && <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error} Showing the last successful results.</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry queue</button></div>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, marginTop: 16 }}>
             {[
               ['Stale PRs', data.summary.stale_pull_requests],
