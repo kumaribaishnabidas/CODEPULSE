@@ -23,7 +23,7 @@ def test_github_primary_and_secondary_rate_limits_become_retryable_429(
         raise_for_github_rate_limit(response)
 
     assert error.value.status_code == 429
-    assert error.value.headers.get("Retry-After") == retry_after
+    assert (error.value.headers or {}).get("Retry-After") == retry_after
 
 
 def test_github_permission_denial_is_not_misreported_as_rate_limit():
