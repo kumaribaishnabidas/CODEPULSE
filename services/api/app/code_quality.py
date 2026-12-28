@@ -490,6 +490,7 @@ def repository_code_quality(
             "files_available": len(candidates),
             "file_limit": MAX_FILES,
             "file_size_limit_bytes": MAX_FILE_BYTES,
+            "coverage_percent": round(len(reports) / len(candidates) * 100, 1) if candidates else None,
             "truncated": len(candidates) > MAX_FILES,
         },
         "summary": {
