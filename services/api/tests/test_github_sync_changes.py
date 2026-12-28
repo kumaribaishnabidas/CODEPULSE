@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.github_integration import apply_repository_sync
+from app.github_integration import apply_repository_sync, record_sync_failure
 from app.models import GitHubConnection, Repository, User
 
 
@@ -82,6 +82,45 @@ def test_sync_reports_created_unchanged_and_updated_without_touching_unchanged_r
             assert row.stars == 8
             assert row.updated_at >= original_updated_at
             assert connection.last_synced_at is not None
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_sync_failure_records_diagnostic_without_overwriting_last_success():
+    engine = setup_database()
+    try:
+        with Session(engine) as db:
+            user, connection = setup_records(db)
+            successful = apply_repository_sync(db, user, connection, [repository()])
+            assert successful["created"] == 1
+            last_success = connection.last_synced_at
+
+            record_sync_failure(db, connection.id, "GitHub API rate limit reached.")
+
+            db.refresh(connection)
+            assert connection.last_synced_at == last_success
+            assert connection.last_attempted_at is not None
+            assert connection.last_sync_error == "GitHub API rate limit reached."
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
+
+def test_successful_sync_clears_previous_failure_diagnostic():
+    engine = setup_database()
+    try:
+        with Session(engine) as db:
+            user, connection = setup_records(db)
+            connection.last_sync_error = "Previous failure"
+            connection.last_attempted_at = datetime.now(timezone.utc)
+            db.commit()
+
+            result = apply_repository_sync(db, user, connection, [repository()])
+
+            assert result["created"] == 1
+            assert connection.last_sync_error is None
+            assert connection.last_attempted_at == connection.last_synced_at
     finally:
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
