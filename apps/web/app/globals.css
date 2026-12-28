@@ -104,3 +104,28 @@ button,select{color:inherit}
 @media(max-width:980px){.landing-hero{grid-template-columns:1fr;gap:26px;padding:80px 0 65px}.hero-copy{max-width:760px}.preview-wrap{max-width:720px;width:100%;margin:0 auto}.preview-window{transform:none}.workflow-section{gap:45px}.feature-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){.shell{padding:20px 17px}.landing-nav{flex-wrap:wrap}.landing-nav .links{order:3;width:100%;justify-content:space-between;gap:10px;padding:10px 0 2px;font-size:12px}.nav-cta{padding:10px 13px;font-size:12px}.brand{font-size:21px}.hero{padding-top:70px}.hero-copy h1{font-size:clamp(43px,12vw,62px);letter-spacing:-2.8px}.hero-copy>p{font-size:15px}.hero-note{font-size:8px;line-height:1.6}.landing-hero{padding:70px 0 55px}.preview-body{padding:13px}.preview-top{padding:0 10px;font-size:7px}.preview-stats{gap:5px}.preview-stats>div{padding:10px 7px}.preview-stats strong{font-size:22px}.preview-stats small{font-size:6px}.preview-stats em{font-size:7px}.preview-footnote{display:none}.floating-note{right:-4px}.signal-strip{justify-content:flex-start;gap:10px}.signal-strip>span{width:100%}.feature-section{padding:75px 0 60px}.section-intro h2,.workflow-section h2{font-size:37px}.feature-grid{grid-template-columns:1fr}.feature-card{min-height:225px}.workflow-section{grid-template-columns:1fr;gap:28px;padding:65px 0}.principles-section{grid-template-columns:1fr;gap:0;padding:30px 23px;margin-bottom:55px}.principle-mark{font-size:65px}.principles-section h2{font-size:34px}.landing-footer{align-items:flex-start;flex-direction:column}.landing-footer>div{flex-wrap:wrap}.grid{grid-template-columns:1fr}.form{margin:55px auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+/* Global command palette */
+.command-trigger{position:fixed;z-index:40;right:24px;bottom:22px;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #34445e;border-radius:12px;background:#111d2e;color:#dce7f7;box-shadow:0 12px 34px #0007;font-size:12px;cursor:pointer;transition:border-color .2s,transform .2s}
+.command-trigger:hover{border-color:#65e0c1;transform:translateY(-2px)}
+.command-trigger>span:first-child{font-size:18px;color:var(--mint)}
+.command-trigger kbd,.command-search kbd,.command-option kbd{border:1px solid #354762;border-radius:5px;padding:3px 6px;color:#91a2ba;font:10px 'DM Sans',sans-serif}
+.command-overlay{position:fixed;z-index:100;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:13vh 18px 24px;background:#030812bd;backdrop-filter:blur(8px)}
+.command-dialog{width:min(600px,100%);overflow:hidden;border:1px solid #344762;border-radius:16px;background:#101a2a;box-shadow:0 28px 100px #000b}
+.command-search{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #293a52;color:var(--mint)}
+.command-search>span{font-size:20px}
+.command-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:15px}
+.command-search input::placeholder{color:#71829b}
+.command-search input:focus-visible{outline:0}
+.command-results{max-height:min(55vh,440px);overflow:auto;padding:8px}
+.command-option{width:100%;display:flex;align-items:center;gap:13px;padding:12px;border:1px solid transparent;border-radius:10px;background:transparent;text-align:left;cursor:pointer}
+.command-option:hover,.command-option.is-active{border-color:#2d4b54;background:#14283a}
+.command-option-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:#65e0c11a;color:var(--mint);font-size:16px}
+.command-option>span:nth-child(2){min-width:0;flex:1}
+.command-option strong,.command-option small{display:block}
+.command-option strong{font-size:13px;color:#edf2ff}
+.command-option small{margin-top:4px;color:#91a1b7;font-size:11px}
+.command-empty{padding:24px 14px;color:#9ba9bf;text-align:center;font-size:13px}
+.command-footer{display:flex;justify-content:flex-end;gap:17px;padding:11px 16px;border-top:1px solid #293a52;color:#788aa3;font-size:10px}
+@media(max-width:600px){.command-trigger{right:14px;bottom:14px}.command-trigger>span:nth-child(2){display:none}.command-overlay{padding-top:9vh}.command-footer{justify-content:space-between;gap:7px;font-size:9px}}
