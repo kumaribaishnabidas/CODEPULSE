@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return <main className="shell landing">
     <nav className="nav landing-nav" aria-label="Main navigation">
-      <a className="brand" href="/" aria-label="CODEPULSE home">CODE<span>PULSE</span><i className="brand-mark" /></a>
+      <a className="brand" href="/" aria-label="CODEPULSE home"><img className="brand-logo" src="/brand/codepulse-mark.svg" alt="" /><span className="brand-wordmark">CODE<span>PULSE</span></span></a>
       <div className="links"><a href="#features">Platform</a><a href="#how">How it works</a><a href="#principles">Our approach</a><a href="#faq">FAQ</a><a href="/login">Sign in</a></div>
       <a className="btn nav-cta" href="/register">Get started <span aria-hidden="true">↗</span></a>
     </nav>
@@ -80,6 +80,6 @@ export default function Home() {
       </div>
     </section>
 
-    <footer className="landing-footer"><div><a className="brand" href="/">CODE<span>PULSE</span></a><span>Developer intelligence, grounded in real repository data.</span></div><div className="footer-links"><a href="#faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/kumaribaishnabidas/CODEPULSE">GitHub</a><a href="/login">Sign in</a></div></footer>
+    <footer className="landing-footer"><div><a className="brand" href="/"><img className="brand-logo" src="/brand/codepulse-mark.svg" alt="" /><span className="brand-wordmark">CODE<span>PULSE</span></span></a><span>Developer intelligence, grounded in real repository data.</span></div><div className="footer-links"><a href="#faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/kumaribaishnabidas/CODEPULSE">GitHub</a><a href="/login">Sign in</a></div></footer>
   </main>;
 }
