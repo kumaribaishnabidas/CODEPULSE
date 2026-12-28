@@ -11,7 +11,7 @@ import { authenticatedFetch } from '../../lib-api';
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
 type Activity = {sha:string;message:string;author:string;url:string;date:string};
 type WorkItem = {number:number;title:string;state:string;author:string;url:string;updated_at:string};
-type Insights = {repository:Repo;period:{days:number;since:string};metrics:{commits_last_30_days:number;open_pull_requests:number;merged_pull_requests_last_30_days:number;open_issues:number};recent_commits:Activity[];recent_pull_requests:WorkItem[];recent_issues:WorkItem[];generated_at:string};
+type Insights = {repository:Repo;period:{days:number;since:string};metrics:{commits_last_30_days:number;open_pull_requests:number;merged_pull_requests_last_30_days:number;open_issues:number};weekly_commit_activity:Array<{week_start:string;week_end:string;commits:number}>;recent_commits:Activity[];recent_pull_requests:WorkItem[];recent_issues:WorkItem[];generated_at:string};
 type Quality = {repository:string;branch:string;generated_at:string;scope:{files_analyzed:number;files_available:number;file_limit:number;truncated:boolean};summary:{total_lines:number;long_files:number;todo_markers:number;long_functions:number;python_parse_errors:number;average_python_function_complexity:number;max_python_function_complexity:number};languages:Record<string,number>;files:Array<{path:string;language:string;lines:number;todo_markers:number;long_file:boolean;functions:number;long_functions:number;max_function_lines:number;average_function_complexity:number|null;max_function_complexity:number|null;parse_error:string|null}>;methodology:{limitations:string[]}};
 const panel:CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
 const small:React.CSSProperties={color:'#9ba9bf',fontSize:13};
@@ -102,6 +102,24 @@ export default function Dashboard() {
       {insights&&<><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,margin:'24px 0 12px',flexWrap:'wrap'}}><h2 style={{font:'600 22px Space Grotesk'}}>Repository signals</h2><span style={small}>30-day window · refreshed {date(insights.generated_at)}</span></div>
         <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:14}}>
           {[['Commits · 30 days',insights.metrics.commits_last_30_days],['Open pull requests',insights.metrics.open_pull_requests],['Merged PRs · 30 days',insights.metrics.merged_pull_requests_last_30_days],['Open issues',insights.metrics.open_issues]].map(([label,value])=><article className="panel" key={label}><div style={small}>{label}</div><div style={{font:'700 34px Space Grotesk',marginTop:10}}>{value}</div></article>)}
+        </section>
+        <section className="panel" style={{marginTop:18}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap'}}>
+            <div><div className="eyebrow">RECENT ACTIVITY TREND</div><h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Weekly commit activity</h2><p style={small}>Four consecutive seven-day buckets from GitHub commit search.</p></div>
+            <span style={small}>{insights.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)} commits across four weeks</span>
+          </div>
+          {insights.weekly_commit_activity.length===0?<p style={small}>GitHub returned no weekly activity buckets.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,alignItems:'end',marginTop:18}}>
+            {insights.weekly_commit_activity.map(week=>{
+              const max=Math.max(1,...insights.weekly_commit_activity.map(item=>item.commits));
+              const height=Math.max(5,Math.round((week.commits/max)*112));
+              return <div key={week.week_start} style={{minWidth:0,textAlign:'center'}}>
+                <div style={{font:'600 13px Space Grotesk',marginBottom:8}}>{week.commits}</div>
+                <div title={week.commits+' commits'} style={{height:height+'px',background:'linear-gradient(180deg,#5c9dff,#3566c7)',borderRadius:'7px 7px 2px 2px',maxWidth:64,margin:'0 auto'}} />
+                <div style={{...small,fontSize:11,marginTop:8}}>{date(week.week_start)}</div>
+              </div>;
+            })}
+          </div>}
+          <p style={{...small,marginTop:12}}>Buckets use committer dates and are independent weekly counts. This is repository activity, not a measure of individual productivity.</p>
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap'}}>
