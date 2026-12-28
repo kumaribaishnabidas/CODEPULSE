@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterByFields } from '../../lib/activity-filter.mjs';
+import { compareSnapshots, formatSnapshotDelta } from '../../lib/snapshot-diff.mjs';
 import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
 import WorkQueuePanel from '../../components/WorkQueuePanel';
@@ -35,6 +36,7 @@ export default function Dashboard() {
   const filteredCommits = useMemo(() => filterByFields(insights?.recent_commits || [], activityQuery, item => [item.message, item.author, item.sha]), [insights, activityQuery]);
   const filteredPullRequests = useMemo(() => filterByFields(insights?.recent_pull_requests || [], activityQuery, item => [item.title, item.author, String(item.number), item.state]), [insights, activityQuery]);
   const filteredIssues = useMemo(() => filterByFields(insights?.recent_issues || [], activityQuery, item => [item.title, item.author, String(item.number)]), [insights, activityQuery]);
+  const snapshotDeltas = useMemo(() => compareSnapshots(snapshots), [snapshots]);
   const api=useCallback(async(path:string)=>{
     const response=await authenticatedFetch(path);
     const data=await response.json();
@@ -135,7 +137,19 @@ export default function Dashboard() {
           <div className="eyebrow">PERSISTED HISTORY</div>
           <h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Repository snapshots</h2>
           <p style={small}>Saved after successful refreshes. Compare actual recorded metrics over time; older snapshots are not backfilled.</p>
-          {snapshotError?<p className="notice" role="alert">{snapshotError}</p>:snapshots.length===0?<p style={small}>No saved snapshots are available yet. Refresh insights to record the first snapshot.</p>:<div style={{overflowX:'auto'}}>
+          {snapshotError?<p className="notice" role="alert">{snapshotError}</p>:snapshots.length===0?<p style={small}>No saved snapshots are available yet. Refresh insights to record the first snapshot.</p>:<>
+            {snapshotDeltas&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,margin:'14px 0'}}>
+              {[
+                ['Commits · 30d',snapshotDeltas.commits_last_30_days],
+                ['Open PRs',snapshotDeltas.open_pull_requests],
+                ['Merged PRs · 30d',snapshotDeltas.merged_pull_requests_last_30_days],
+                ['Open issues',snapshotDeltas.open_issues],
+              ].map(([label,value])=><div key={label} style={{background:'#0b1422',border:'1px solid #24334b',borderRadius:10,padding:12}}>
+                <div style={small}>Change since previous · {label}</div>
+                <div style={{font:'600 20px Space Grotesk',marginTop:6}}>{formatSnapshotDelta(Number(value))}</div>
+              </div>)}
+            </div>}
+            <div style={{overflowX:'auto'}}>
             <table style={{width:'100%',borderCollapse:'collapse',minWidth:620,textAlign:'left'}}>
               <thead><tr>{['Captured','Commits · 30d','Open PRs','Merged PRs · 30d','Open issues','Weekly commits'].map(label=><th key={label} style={{padding:'10px 8px',borderBottom:'1px solid #31415c',fontSize:12,color:'#9ba9bf'}}>{label}</th>)}</tr></thead>
               <tbody>{snapshots.map(snapshot=><tr key={snapshot.id}>
