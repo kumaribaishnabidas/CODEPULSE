@@ -160,6 +160,37 @@ def access_token(row):
         raise HTTPException(500, "Stored GitHub credential cannot be decrypted")
 
 @router.post("/repositories/sync", dependencies=[Depends(rate_limit_auth_endpoint("github_sync", 10, 60))])
+def validate_sync_repository_payload(items):
+    """Reject malformed or duplicate GitHub records before changing local data."""
+    if not isinstance(items, list):
+        raise HTTPException(502, "GitHub returned an invalid repository list.")
+
+    seen_ids = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise HTTPException(502, "GitHub returned an invalid repository record.")
+        repo_id = item.get("id")
+        if isinstance(repo_id, bool) or not isinstance(repo_id, int) or repo_id <= 0:
+            raise HTTPException(502, "GitHub returned a repository with an invalid ID.")
+        if repo_id in seen_ids:
+            raise HTTPException(502, "GitHub returned duplicate repository records.")
+        seen_ids.add(repo_id)
+        for field in ("name", "full_name", "html_url"):
+            value = item.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise HTTPException(502, "GitHub returned incomplete repository metadata.")
+        if not item["html_url"].startswith("https://github.com/"):
+            raise HTTPException(502, "GitHub returned an invalid repository URL.")
+        for field in ("stargazers_count", "forks_count"):
+            value = item.get(field, 0)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise HTTPException(502, "GitHub returned invalid repository statistics.")
+        language = item.get("language")
+        if language is not None and not isinstance(language, str):
+            raise HTTPException(502, "GitHub returned invalid repository language metadata.")
+    return items
+
+
 def sync_repositories(user: User = Depends(current_user), db: Session = Depends(get_db)):
     connection = db.scalar(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
     if not connection:
@@ -188,6 +219,7 @@ def sync_repositories(user: User = Depends(current_user), db: Session = Depends(
         raise
     except httpx.HTTPError:
         raise HTTPException(502, "GitHub repository synchronization failed")
+    all_repos = validate_sync_repository_payload(all_repos)
     for item in all_repos:
         row = db.scalar(select(Repository).where(Repository.user_id == user.id, Repository.github_repo_id == str(item["id"])))
         fields = {"name": item["name"], "full_name": item["full_name"], "description": item.get("description"), "html_url": item["html_url"], "default_branch": item.get("default_branch", "main"), "is_private": bool(item.get("private", False)), "stars": item.get("stargazers_count", 0), "forks": item.get("forks_count", 0), "language": item.get("language")}
