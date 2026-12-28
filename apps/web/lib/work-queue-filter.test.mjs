@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterWorkQueueGroups } from './work-queue-filter.mjs';
+import { countUniqueWorkItems, filterWorkQueueGroups } from './work-queue-filter.mjs';
 
 const groups = [
   { key: 'stale_pull_requests', title: 'Stale PRs', count: 1, items: [
@@ -8,6 +8,7 @@ const groups = [
   ] },
   { key: 'awaiting_review', title: 'Awaiting review', count: 1, items: [
     { number: 13, title: 'Add dashboard chart', author: 'carol', requested_reviewers: ['dave'] },
+    { number: 12, title: 'Refactor login flow', author: 'alice' },
   ] },
   { key: 'unassigned_issues', title: 'Unassigned', count: 1, items: [
     { number: 20, title: 'Document API', author: 'erin', labels: ['docs'] },
@@ -38,6 +39,12 @@ test('keeps overlapping queue entries and returns empty groups for no matches', 
   const result = filterWorkQueueGroups(groups, 'no-match');
   assert.equal(result.length, groups.length);
   assert.equal(result.reduce((count, group) => count + group.items.length, 0), 0);
+});
+
+test('counts distinct issues and pull requests without double-counting overlapping queues', () => {
+  assert.equal(countUniqueWorkItems(groups), 3);
+  assert.equal(countUniqueWorkItems([]), 0);
+  assert.equal(countUniqueWorkItems([{ items: [{ number: 0 }, { number: 2 }, { number: 2 }, { number: -1 }] }]), 1);
 });
 
 test('does not mutate source queue data', () => {
