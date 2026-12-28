@@ -4,6 +4,7 @@ from sqlalchemy import text
 
 from . import models  # noqa: F401
 from .auth import router as auth_router
+from .code_quality import router as code_quality_router
 from .config import settings
 from .database import engine
 from .github_integration import router as github_router
@@ -24,6 +25,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(github_router)
 app.include_router(insights_router)
+app.include_router(code_quality_router)
 
 
 @app.get("/health", tags=["operations"])
