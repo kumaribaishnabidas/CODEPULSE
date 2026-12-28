@@ -219,6 +219,8 @@ def sync_repositories(user: User = Depends(current_user), db: Session = Depends(
         raise
     except httpx.HTTPError:
         raise HTTPException(502, "GitHub repository synchronization failed")
+    except ValueError:
+        raise HTTPException(502, "GitHub returned an unreadable repository response.")
     all_repos = validate_sync_repository_payload(all_repos)
     for item in all_repos:
         row = db.scalar(select(Repository).where(Repository.user_id == user.id, Repository.github_repo_id == str(item["id"])))
