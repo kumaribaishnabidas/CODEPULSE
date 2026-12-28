@@ -68,7 +68,7 @@ def update_me(data: ProfileUpdateIn, db: Session = Depends(get_db), user: User =
     db.refresh(user)
     return user
 
-@router.post("/refresh", response_model=TokenOut)
+@router.post("/refresh", response_model=TokenOut, dependencies=[Depends(rate_limit_auth_endpoint("refresh", 30, 60))])
 def refresh(data: RefreshIn, db: Session = Depends(get_db)):
     try:
         payload = decode_token(data.refresh_token)
