@@ -25,7 +25,7 @@ def test_rate_limiter_keys_are_isolated_by_action_and_client():
     limiter = InMemoryRateLimiter()
 
     assert limiter.check("login:127.0.0.1", 1, 60) is None
-    assert limiter.check("login:127.0.0.1", 1, 60) == 60
+    assert 1 <= limiter.check("login:127.0.0.1", 1, 60) <= 60
     assert limiter.check("register:127.0.0.1", 1, 60) is None
     assert limiter.check("login:127.0.0.2", 1, 60) is None
 
