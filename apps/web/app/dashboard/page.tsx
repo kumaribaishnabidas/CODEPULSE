@@ -209,7 +209,7 @@ export default function Dashboard() {
                 ['TODO / FIXME / XXX',quality.summary.todo_markers],
                 ['Avg. Python complexity',quality.summary.average_python_function_complexity],
                 ['Python parse errors',quality.summary.python_parse_errors],
-              ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px Space Grotesk',marginTop:8}}>{value}</div></div>)}
+              ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px Space Grotesk',marginTop:8}}>{value===null?'—':value}</div></div>)}
             </div>
             <h3 style={{font:'600 17px Space Grotesk',marginTop:24}}>Files needing a closer look</h3>
             {quality.files.filter(file=>file.long_file||file.long_functions>0||file.todo_markers>0||file.parse_error).sort((a,b)=>((b.long_file?1:0)+(b.long_functions*2)+b.todo_markers)-((a.long_file?1:0)+(a.long_functions*2)+a.todo_markers)).slice(0,8).map(file=><div key={file.path} style={{padding:'10px 0',borderTop:'1px solid #24334b',display:'flex',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}><code>{file.path}</code><span style={small}>{file.lines} lines · {file.long_functions} long functions · {file.todo_markers} TODOs{file.parse_error?' · parse error':''}</span></div>)}
