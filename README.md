@@ -4,114 +4,132 @@
 
 ### Developer Intelligence Platform
 
-**Turn GitHub activity into clear, actionable engineering insight.**
+**A clearer view of repository activity, collaboration, and engineering work.**
 
-CODEPULSE brings repository activity, collaboration signals, work queues, and lightweight source-health analysis into one web and mobile workspace. It focuses on observable evidence—not fabricated productivity scores.
+CODEPULSE brings GitHub repository signals into one web and mobile workspace. Explore recent activity, review collaboration trends, triage open work, and inspect bounded source-quality indicators.
 
-[Live Demo](https://codepulse-aold.vercel.app) · [Report a Bug](https://github.com/kumaribaishnabidas/CODEPULSE/issues) · [Request a Feature](https://github.com/kumaribaishnabidas/CODEPULSE/issues)
+[Open the live demo](https://codepulse-aold.vercel.app) · [Report an issue](https://github.com/kumaribaishnabidas/CODEPULSE/issues/new) · [Read the development guide](docs/DEVELOPMENT.md)
 
-![CI](https://github.com/kumaribaishnabidas/CODEPULSE/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/kumaribaishnabidas/CODEPULSE/actions/workflows/ci.yml/badge.svg)](https://github.com/kumaribaishnabidas/CODEPULSE/actions/workflows/ci.yml)
+[![Security](https://github.com/kumaribaishnabidas/CODEPULSE/actions/workflows/security.yml/badge.svg)](https://github.com/kumaribaishnabidas/CODEPULSE/actions/workflows/security.yml)
 
 </div>
 
 ---
 
-## What is CODEPULSE?
+## Contents
 
-Software teams generate useful engineering signals across commits, pull requests, reviews, and issues, but those signals are often scattered across repository pages. CODEPULSE consolidates selected GitHub data and presents it as a practical engineering overview.
+- [Overview](#overview)
+- [What you can do](#what-you-can-do)
+- [How it works](#how-it-works)
+- [Technology](#technology)
+- [Repository structure](#repository-structure)
+- [Run locally](#run-locally)
+- [Connect GitHub](#connect-github)
+- [Checks and tests](#checks-and-tests)
+- [Data scope and limitations](#data-scope-and-limitations)
+- [Security notes](#security-notes)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License](#license)
 
-Connect a GitHub account or import eligible public repositories through the configured GitHub App integration. CODEPULSE then helps you explore recent repository activity, collaboration trends, work that may need attention, and bounded source-code indicators.
+## Overview
 
-> **Measurement philosophy:** CODEPULSE reports observable repository events and transparent analysis heuristics. It does not claim to measure individual productivity, effort, skill, or developer performance.
+Engineering information is spread across commits, pull requests, reviews, issues, and source files. CODEPULSE collects selected GitHub data and organizes it into a practical workspace for understanding repository activity and deciding what needs attention.
 
-## Product capabilities
+The platform includes a Next.js web application, an Expo mobile application, and a FastAPI service backed by PostgreSQL. Users can connect a personal GitHub account or import eligible public repositories through a GitHub App installation.
 
-| Area | What it provides |
+> **A note on measurement:** CODEPULSE reports observable repository events and explicitly described analysis heuristics. It does not measure an individual's productivity, effort, skill, or performance.
+
+## What you can do
+
+| Workspace | Capabilities |
 |---|---|
-| Account and sessions | Registration, login, editable display name, JWT access/refresh sessions, single-session logout, and account-wide refresh-session revocation |
-| GitHub integration | Personal GitHub OAuth for public repository metadata and a separate server-side GitHub App import flow |
-| Repository dashboard | Recent commits, pull requests, issues, headline activity metrics, and repository snapshots |
-| Collaboration analytics | Contributor event counts, weekly commit trends, review activity, and sampled review/merge latency |
-| Work queue | Triage views for stale pull requests, requested reviews, draft pull requests, stale issues, and unassigned issues |
-| Source inspection | Bounded static inspection with Python AST complexity indicators and file-level source metrics |
-| Engineering history | Repository and source-quality snapshots, historical comparisons, and CSV exports |
-| Web experience | Responsive Next.js dashboard, integration settings, profile page, and keyboard-accessible command palette |
-| Mobile experience | Expo / React Native view of repository activity, analytics, queue summaries, and source-quality indicators |
+| **Dashboard** | Review repository activity, recent commits, pull requests, issues, and saved snapshots. |
+| **GitHub integration** | Connect a personal GitHub account or import public repositories available to the configured GitHub App. |
+| **Contribution analytics** | Explore contributor event counts, weekly commit trends, review activity, and sampled workflow timings. |
+| **Work queue** | Find stale pull requests, review requests, draft pull requests, stale issues, and unassigned issues. |
+| **Source quality** | Inspect a bounded source-file sample, including file metrics, Python AST complexity indicators, and heuristic recommendations. |
+| **History and exports** | Compare saved activity and source-quality snapshots and export visible results to CSV. |
+| **Account and sessions** | Register, sign in, update a display name, rotate refresh sessions, and revoke account sessions. |
+| **Mobile workspace** | Review repository activity, analytics, queue summaries, and source-quality indicators from an Expo client. |
 
-### Screens and workflows
+### Product principles
 
-- **Dashboard:** choose an imported repository and review its latest activity and engineering signals.
-- **Integrations:** connect GitHub or import repositories through the configured GitHub App flow.
-- **Work queue:** search and filter the returned triage sample, then export the visible queue data.
-- **Source quality:** inspect the bounded source sample, review heuristic findings, and compare successful historical scans.
-- **Profile:** update the account display name and view account details.
+- Show real API results or an explicit loading, empty, sampling, or error state. Do not replace unavailable GitHub data with fabricated metrics.
+- Keep repository access scoped to the authenticated CODEPULSE user.
+- Treat source-quality measurements as triage signals, not as a full code audit or definitive quality grade.
+- Keep GitHub access read-only. CODEPULSE does not push commits or modify repository content.
 
-No placeholder analytics are substituted when GitHub data is unavailable. API errors and sampling limits should be treated as part of the result.
+## How it works
 
-## Technology stack
+The clients communicate with the API. The API handles authentication, authorization, GitHub requests, data validation, and persistence.
 
-| Layer | Stack |
+```text
+┌────────────────────┐       ┌─────────────────────────┐
+│   Next.js Web App  │──────▶│                         │
+└────────────────────┘       │       FastAPI API       │──────▶ PostgreSQL
+                             │                         │
+┌────────────────────┐       │ Auth · GitHub           │
+│ Expo Mobile App    │──────▶│ Insights · Work queue   │
+└────────────────────┘       │ Source analysis · History│
+                             └────────────┬────────────┘
+                                          │
+                                          ▼
+                                    GitHub REST API
+```
+
+The GitHub App installation token is obtained server-side through Vercel Connect. It is not returned to browser code or stored as a user credential. Personal GitHub OAuth is a separate connection path, with its own encrypted token storage.
+
+## Technology
+
+| Layer | Technologies |
 |---|---|
 | Web | Next.js 15, React 19, TypeScript |
 | Mobile | Expo SDK 51, React Native, TypeScript |
 | API | Python 3.12, FastAPI, Pydantic v2 |
-| Database | PostgreSQL 16, SQLAlchemy 2, Alembic |
-| Authentication | JWT, Argon2 password hashing |
-| GitHub | GitHub REST API, personal OAuth, Vercel Connect GitHub App integration |
+| Database and migrations | PostgreSQL 16, SQLAlchemy 2, Alembic |
+| Authentication | JWT access/refresh sessions, Argon2 password hashing |
+| GitHub integration | GitHub REST API, personal OAuth, Vercel Connect GitHub App |
+| Rate limiting | Redis-backed shared sliding window, bounded in-memory fallback |
 | Testing | pytest, Node.js built-in test runner, TypeScript checks |
 | Automation | GitHub Actions |
 | Local infrastructure | Docker Compose |
 
-## Architecture
-
-```text
-                         ┌──────────────────────────┐
-                         │        GitHub API        │
-                         └────────────┬─────────────┘
-                                      │
-                         OAuth / App installation
-                                      │
-┌──────────────────┐      ┌───────────▼────────────┐      ┌──────────────────┐
-│  Next.js Web App │─────▶│      FastAPI API       │─────▶│   PostgreSQL     │
-│                  │      │                        │      │                  │
-└──────────────────┘      │ Auth · Insights        │      └──────────────────┘
-                          │ Contributions          │
-┌──────────────────┐      │ Work queue · Quality   │
-│ Expo Mobile App  │─────▶│ Snapshots · Profiles   │
-└──────────────────┘      └────────────────────────┘
-```
-
-The web and mobile clients communicate with the FastAPI service. The API owns account authorization, repository scoping, persistence, and GitHub data access. The GitHub App installation token is requested server-side through Vercel Connect and is not returned to the browser.
-
-## Repository layout
+## Repository structure
 
 ```text
 CODEPULSE/
 ├── apps/
-│   ├── web/                  # Next.js web application
-│   └── mobile/               # Expo / React Native application
+│   ├── web/                    # Next.js web application
+│   └── mobile/                 # Expo / React Native application
 ├── services/
-│   └── api/                  # FastAPI service
-│       ├── app/              # Routes, models, integrations, analysis
-│       ├── migrations/       # Alembic database migrations
-│       └── tests/            # API and domain tests
+│   └── api/
+│       ├── app/                # FastAPI routes, models and services
+│       ├── migrations/         # Alembic migrations
+│       └── tests/              # API and domain tests
 ├── docs/
-│   ├── DEVELOPMENT.md        # Setup, implementation, API and deployment notes
-│   └── UX_AND_SECURITY_BASELINE.md
-├── .github/workflows/        # CI and security workflows
-├── docker-compose.yml        # Local PostgreSQL service
-└── .env.example              # Environment variable template
+│   ├── DEVELOPMENT.md          # Setup and implementation guide
+│   ├── UX_AND_SECURITY_BASELINE.md
+│   └── LAUNCH_READINESS.md
+├── .github/workflows/
+│   ├── ci.yml                  # API, web and mobile checks
+│   └── security.yml            # Secret scan and dependency review
+├── docker-compose.yml          # PostgreSQL and Redis
+├── .env.example                # Local environment template
+└── README.md
 ```
 
-## Getting started
+## Run locally
 
 ### Prerequisites
 
-- Python **3.12**
-- Node.js **22 or newer**
-- npm
-- Docker Desktop / Docker Engine with Docker Compose
+Install the following before starting:
+
 - Git
+- Python 3.12
+- Node.js 22 or newer and npm
+- Docker Engine or Docker Desktop with Docker Compose
 
 ### 1. Clone the repository
 
@@ -122,46 +140,73 @@ cd CODEPULSE
 
 ### 2. Configure environment variables
 
-Create a root-level environment file from the template:
+Create the root environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-PowerShell equivalent:
+On Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Review the values before starting the services. The template contains development-oriented values; replace the application and JWT secrets with independent random values. Configure the API, web, and mobile URLs for the environment in which each client runs.
+The template is for local development. Before production use, replace the sample application and JWT secrets with separate, randomly generated values. Never commit the populated `.env` file.
 
-### 3. Start PostgreSQL
+The API loads the root environment file when run from `services/api`. Review the API and client URLs in `.env` before starting the applications.
+
+### 3. Start PostgreSQL and Redis
+
+From the repository root:
 
 ```bash
-docker compose up -d db
+docker compose up -d db redis
 ```
 
-The Compose file exposes PostgreSQL on port `5432` and creates a persistent Docker volume. Its sample database credentials are for local development only.
+The local services use these default endpoints:
+
+| Service | Local address |
+|---|---|
+| PostgreSQL | `localhost:5432` |
+| Redis | `localhost:6379` |
+| API | `localhost:8000` |
+| Web | `localhost:3000` |
+
+The Compose database credentials are development-only. Do not reuse them in a deployed environment.
+
+To enable shared rate limiting across API workers, set this in the root `.env` file:
+
+```env
+REDIS_URL=redis://localhost:6379/0
+```
+
+When `REDIS_URL` is not set, the API uses a bounded, process-local in-memory limiter. If Redis is configured but unavailable, rate-limited requests fail closed rather than silently switching to weaker enforcement.
 
 ### 4. Install and start the API
+
+Open a terminal:
 
 ```bash
 cd services/api
 python -m venv .venv
 ```
 
-Activate the environment:
+Activate the virtual environment.
+
+**macOS / Linux**
 
 ```bash
-# macOS / Linux
 source .venv/bin/activate
+```
 
-# Windows PowerShell
+**Windows PowerShell**
+
+```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-Install dependencies, apply migrations, and start FastAPI:
+Install dependencies, apply migrations, and start the service:
 
 ```bash
 pip install -r requirements.txt
@@ -169,13 +214,15 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-API base URL: `http://localhost:8000`  
-Interactive API documentation: `http://localhost:8000/docs`  
-Health endpoint: `http://localhost:8000/health`
+API endpoints:
+
+- Base URL: [http://localhost:8000](http://localhost:8000)
+- Interactive API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
+- Health check: [http://localhost:8000/health](http://localhost:8000/health)
 
 ### 5. Install and start the web app
 
-In a separate terminal, from the repository root:
+In a separate terminal:
 
 ```bash
 cd apps/web
@@ -183,11 +230,17 @@ npm install
 npm run dev
 ```
 
-Web application: `http://localhost:3000`
+Open [http://localhost:3000](http://localhost:3000).
 
-Set `NEXT_PUBLIC_API_URL` to the API base URL ending in `/api/v1`. For local development this is normally `http://localhost:8000/api/v1`.
+Set `NEXT_PUBLIC_API_URL` to the API base URL ending in `/api/v1`. For local development:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+```
 
 ### 6. Start the mobile app (optional)
+
+In another terminal:
 
 ```bash
 cd apps/mobile
@@ -195,41 +248,56 @@ npm install
 npx expo start
 ```
 
-Set `EXPO_PUBLIC_API_URL` to the API base URL ending in `/api/v1`. When testing on a physical device, use the development computer's LAN IP address instead of `localhost`.
+Set `EXPO_PUBLIC_API_URL` to the API base URL ending in `/api/v1`. When using a physical device, use your development computer's LAN IP address instead of `localhost`.
 
-For additional environment, integration, and feature details, see the [Development Guide](docs/DEVELOPMENT.md).
+For additional setup notes, see the [Development Guide](docs/DEVELOPMENT.md).
 
-## GitHub integration setup
+## Connect GitHub
 
-CODEPULSE supports two distinct GitHub connection paths.
+CODEPULSE has two distinct GitHub connection options. They are not interchangeable.
 
-### Personal GitHub OAuth
+### Option A: Personal GitHub OAuth
 
-1. Create a GitHub OAuth App in [GitHub Developer Settings](https://github.com/settings/developers).
-2. Set the callback URL to the API callback endpoint for your environment. For local development:
+This flow connects a user's GitHub identity and synchronizes public repository metadata.
+
+1. Create an OAuth App in [GitHub Developer Settings](https://github.com/settings/developers).
+2. Set the callback URL to:
 
    `http://localhost:8000/api/v1/integrations/github/callback`
 
-3. Configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, and `FRONTEND_URL` in the API environment.
-4. Generate a Fernet key and set `TOKEN_ENCRYPTION_KEY`:
+3. Configure these API environment variables:
 
-```bash
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-```
+   ```env
+   GITHUB_CLIENT_ID=
+   GITHUB_CLIENT_SECRET=
+   GITHUB_CALLBACK_URL=http://localhost:8000/api/v1/integrations/github/callback
+   FRONTEND_URL=http://localhost:3000
+   TOKEN_ENCRYPTION_KEY=
+   ```
 
-The current personal OAuth flow requests user identity and public repository access. It does not request repository write permissions or private-repository access.
+4. Generate a Fernet encryption key:
 
-### GitHub App through Vercel Connect
+   ```bash
+   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
 
-The separate GitHub App import flow uses the Vercel Connect connector UID `github/killer`. The connector must be configured and attached to the Vercel project, and its GitHub App installation must have access to the intended repositories.
+The current OAuth flow requests `read:user` and `user:email`. It synchronizes public repositories only and does not request repository write permissions or private-repository access.
 
-The web server requests a short-lived installation token and forwards selected repository IDs to the API for independent verification. The token is not exposed to browser code or persisted as a user credential. This flow currently imports public repositories available to the installation; private repositories require the personal OAuth connection.
+### Option B: GitHub App through Vercel Connect
 
-See the [Development Guide](docs/DEVELOPMENT.md) for the complete setup procedure and security boundaries.
+The web application also supports importing public repositories visible to a configured GitHub App installation.
 
-## Development and verification
+- The Vercel Connect integration UID is `github/killer`.
+- The connector must be attached to the relevant Vercel project/environment.
+- The installation must have access to the intended repositories.
+- The web server requests a short-lived installation token and sends it server-to-server to the API.
+- The API independently checks selected repository IDs against the installation's available public repositories.
 
-Run checks from the relevant workspace.
+The installation token is not sent to the browser or persisted as a user credential. This App-import flow does not import private repositories. For setup details, local OIDC configuration, and permission boundaries, read the [Development Guide](docs/DEVELOPMENT.md).
+
+## Checks and tests
+
+Run checks from each workspace.
 
 **API**
 
@@ -255,43 +323,71 @@ cd apps/mobile
 npm run typecheck
 ```
 
-GitHub Actions runs API tests, web unit tests/type checking/production build, and mobile type checking on pushes and pull requests. The workflow badge above reflects the repository's current CI workflow status.
+### Continuous integration
 
-## Legal page status
+GitHub Actions runs the following checks on pushes and pull requests:
 
-The `/privacy` and `/terms` routes are product-specific drafts with operator and legal-review placeholders. They are intentionally marked `noindex` and excluded from the sitemap until the responsible operator completes and approves them. Do not treat these draft pages as final legal terms or a substitute for jurisdiction-specific legal review.
+| Workflow job | Checks |
+|---|---|
+| API | Python compilation and pytest suite |
+| Web | Node unit tests, TypeScript type checking, Next.js production build |
+| Mobile | TypeScript type checking |
 
-## Security and operational notes
+The Security workflow runs Gitleaks secret scanning on repository history and dependency review on pull requests. It also has a scheduled weekly scan.
 
-- Never commit `.env`, OAuth secrets, JWT secrets, Fernet keys, GitHub installation tokens, or Vercel OIDC tokens.
-- Use separate high-entropy `APP_SECRET_KEY` and `JWT_SECRET_KEY` values in production. Production configuration validation rejects weak/default secrets, identical secrets, SQLite, wildcard CORS, and insecure configured origins.
+The badges at the top link to the workflow results. A badge reflects workflow status; it should not be interpreted as a claim that every deployment or external integration has been tested.
+
+## Data scope and limitations
+
+CODEPULSE deliberately exposes the limits of the data it analyzes.
+
+- **GitHub API sampling:** contribution analytics, work queues, and source inspection use documented request and file limits. A result may represent a bounded sample rather than a complete repository history.
+- **Source analysis:** eligible files are inspected without executing repository code. Python complexity uses AST-based indicators; JavaScript and TypeScript function metrics are heuristic.
+- **Maintenance index:** the source-quality index is a deterministic triage heuristic, not an industry-standard score, linter, or security audit.
+- **Activity metrics:** commits, reviews, pull requests, and issue counts describe repository events. They are not individual productivity or performance measures.
+- **Rate limits:** Redis provides shared atomic rate limiting when configured. Without Redis, the fallback is process-local. GitHub's own API limits also apply.
+- **GitHub permissions:** both integration paths are read-only. Personal OAuth currently synchronizes public repositories; the GitHub App flow imports selected public repositories available to its installation.
+- **No fabricated fallback data:** failed or unavailable GitHub data should be represented as an error or unavailable state, not as synthetic activity.
+
+See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for endpoint details, sampling methodology, snapshot retention, and implementation notes.
+
+## Security notes
+
+- Keep `.env`, OAuth client secrets, JWT secrets, Fernet keys, GitHub installation tokens, and Vercel OIDC tokens out of source control.
+- Use separate, high-entropy `APP_SECRET_KEY` and `JWT_SECRET_KEY` values in production.
+- Production API configuration rejects weak/default secrets, identical application/JWT secrets, SQLite, wildcard CORS, and insecure configured origins.
 - Use HTTPS and explicitly configured frontend origins in production.
-- Refresh tokens are session-bound and single-use; the API supports revoking all refresh sessions for the authenticated account.
-- Login and registration have process-local sliding-window rate limits. These are a baseline, **not distributed rate limiting**; multi-worker or multi-replica deployments need a shared limiter at the gateway or in a shared atomic store such as Redis.
-- Do not trust arbitrary `X-Forwarded-For` values. Configure trusted proxy handling at the deployment boundary.
-- GitHub access is intended to be read-only. Do not expand OAuth or GitHub App permissions without a clear product requirement.
-- Static source inspection is bounded and heuristic. It does not execute repository code and is not a full parser, linter, security audit, or definitive maintainability grade.
-- Analytics and queue results are subject to GitHub API limits and documented sampling caps. They describe repository activity, not individual productivity.
-- Apply database migrations before deploying a new API version. Configure backups, monitoring, secret rotation, and shared rate limiting before broad public production use.
+- Refresh tokens are session-bound and single-use. The API supports account-wide refresh-session revocation.
+- Configure Redis for shared rate limiting across API workers. Do not trust arbitrary client-supplied `X-Forwarded-For` headers.
+- GitHub credentials are encrypted at rest by the API. Do not expose them to browser or mobile code.
+- Apply database migrations before deploying a new API version.
+- Configure database backups, monitoring, secret rotation, trusted proxy behavior, and deployment access controls before broad production use.
 
-## Project documentation
+The privacy and terms pages are drafts with operator and legal-review placeholders. They are not final legal documents and should not be treated as publication-ready policies.
 
-- [Development Guide](docs/DEVELOPMENT.md) — local setup, endpoints, GitHub integration, data scope, migrations, and implementation details.
-- [UX and Security Baseline](docs/UX_AND_SECURITY_BASELINE.md) — product UX patterns and security/release principles.
-- [Design and Launch Readiness](docs/LAUNCH_READINESS.md) — 30 visual anti-pattern checks, 20 website launch checks, 20 security checks, and pull-request quality gate.
-- [API reference](http://localhost:8000/docs) — available when the API is running locally.
-- [GitHub Issues](https://github.com/kumaribaishnabidas/CODEPULSE/issues) — bug reports and feature requests.
+## Documentation
+
+| Document | Description |
+|---|---|
+| [Development Guide](docs/DEVELOPMENT.md) | Local setup, API endpoints, GitHub integration, sampling, migrations, and implementation details. |
+| [UX and Security Baseline](docs/UX_AND_SECURITY_BASELINE.md) | Interface behavior, accessibility, security controls, and product principles. |
+| [Design and Launch Readiness](docs/LAUNCH_READINESS.md) | Visual review checklist, website launch checks, security checks, and pull-request quality gate. |
+| [API reference](http://localhost:8000/docs) | Interactive API documentation when the API is running locally. |
+| [GitHub Issues](https://github.com/kumaribaishnabidas/CODEPULSE/issues) | Bug reports and feature requests. |
 
 ## Contributing
 
 Contributions and focused bug reports are welcome.
 
 1. Fork the repository and create a feature branch.
-2. Keep changes scoped and include tests for behavior changes.
-3. Run the relevant API, web, or mobile checks before opening a pull request.
-4. Document configuration changes, new migrations, and security implications.
-5. Never include real credentials or private repository data in commits or test fixtures.
+2. Keep each change focused on a clear problem or improvement.
+3. Add or update tests for behavior changes.
+4. Run the relevant API, web, or mobile checks before opening a pull request.
+5. Document new environment variables, migrations, and security implications.
+6. Never include credentials, private repository data, or real user tokens in commits or test fixtures.
+
+For larger changes, open an issue first to discuss the intended behavior and scope.
 
 ## License
 
-No license has been added to this repository yet. Unless and until a license is provided, standard copyright restrictions apply; do not assume the code is available for unrestricted reuse.
+No license has been added to this repository. Until a license is published, standard copyright restrictions apply; do not assume the project is available for unrestricted reuse.
