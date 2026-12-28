@@ -32,7 +32,7 @@ def _parse_date(value):
         return None
 
 
-def _event(event_id, event_type, action, title, actor, occurred, url):
+def _event(event_id, event_type, action, title, actor, occurred, url, details=None):
     return {
         "id": event_id,
         "type": event_type,
@@ -42,6 +42,7 @@ def _event(event_id, event_type, action, title, actor, occurred, url):
         "occurred_at": occurred.isoformat(),
         "url": url if isinstance(url, str) else None,
         "source": "GitHub",
+        "details": details or {},
     }
 
 
@@ -69,6 +70,12 @@ def build_activity_timeline(commits, issues, snapshots, pull_requests=None):
             "commit:" + sha, "commit", "committed", message.splitlines()[0],
             author.get("login") or commit_author.get("name") or "Unknown contributor",
             occurred, commit.get("html_url"),
+            {
+                "sha": sha,
+                "message": message[:4000],
+                "author": author.get("login") or commit_author.get("name"),
+                "commit_date": occurred.isoformat(),
+            },
         ))
 
     for item in issues:
@@ -86,12 +93,28 @@ def build_activity_timeline(commits, issues, snapshots, pull_requests=None):
         events.append(_event(
             f"issue:{number}:opened", "issue", "opened",
             f"Issue opened: {title}", actor, occurred, url,
+            {
+                "number": number,
+                "title": title,
+                "state": item.get("state") if item.get("state") in ("open", "closed") else None,
+                "creator": actor,
+                "created_at": occurred.isoformat(),
+                "closed_at": item.get("closed_at") if isinstance(item.get("closed_at"), str) else None,
+            },
         ))
         closed = _parse_date(item.get("closed_at"))
         if closed:
             events.append(_event(
                 f"issue:{number}:closed", "issue", "closed",
                 f"Issue closed: {title}", "GitHub event", closed, url,
+                {
+                    "number": number,
+                    "title": title,
+                    "state": "closed",
+                    "creator": actor,
+                    "created_at": occurred.isoformat(),
+                    "closed_at": closed.isoformat(),
+                },
             ))
 
     for pull in pull_requests or []:
@@ -109,6 +132,15 @@ def build_activity_timeline(commits, issues, snapshots, pull_requests=None):
         events.append(_event(
             f"pull-request:{number}:opened", "pull_request", "opened",
             f"Pull request opened: {title}", actor, created, url,
+            {
+                "number": number,
+                "title": title,
+                "state": pull.get("state") if pull.get("state") in ("open", "closed") else None,
+                "creator": actor,
+                "created_at": created.isoformat(),
+                "closed_at": pull.get("closed_at") if isinstance(pull.get("closed_at"), str) else None,
+                "merged_at": pull.get("merged_at") if isinstance(pull.get("merged_at"), str) else None,
+            },
         ))
         merged = _parse_date(pull.get("merged_at"))
         closed = _parse_date(pull.get("closed_at"))
@@ -116,11 +148,29 @@ def build_activity_timeline(commits, issues, snapshots, pull_requests=None):
             events.append(_event(
                 f"pull-request:{number}:merged", "pull_request", "merged",
                 f"Pull request merged: {title}", "GitHub event", merged, url,
+                {
+                    "number": number,
+                    "title": title,
+                    "state": "closed",
+                    "creator": actor,
+                    "created_at": created.isoformat(),
+                    "closed_at": closed.isoformat() if closed else None,
+                    "merged_at": merged.isoformat(),
+                },
             ))
         elif closed:
             events.append(_event(
                 f"pull-request:{number}:closed", "pull_request", "closed",
                 f"Pull request closed: {title}", "GitHub event", closed, url,
+                {
+                    "number": number,
+                    "title": title,
+                    "state": "closed",
+                    "creator": actor,
+                    "created_at": created.isoformat(),
+                    "closed_at": closed.isoformat(),
+                    "merged_at": None,
+                },
             ))
 
     for snapshot in snapshots:
