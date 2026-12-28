@@ -153,3 +153,7 @@ The API applies baseline browser security headers to every response: MIME sniffi
 ## Refresh-token rotation safeguards
 
 Refresh tokens are bound to the user ID and unique refresh-session ID stored at issuance. The refresh endpoint rejects a token whose subject does not match its stored session, checks the stored expiry and active-user state, and atomically marks the session revoked with a conditional database update before issuing a replacement pair. This makes a refresh token single-use under concurrent requests: only one request can successfully rotate a given session. Regression tests cover successful rotation, replay rejection, and subject/session mismatch.
+
+## Account-wide session revocation
+
+The authenticated `POST /api/v1/auth/logout-all` endpoint revokes every active refresh session for the current user. It is intended for a future “sign out all devices” control and can also be used after suspected account compromise. The endpoint is idempotent and does not affect other users' sessions. Existing access JWTs remain valid until their short expiry (currently 20 minutes); refresh-token revocation prevents those sessions from obtaining replacement access tokens. The normal single-device `POST /api/v1/auth/logout` flow remains unchanged.
