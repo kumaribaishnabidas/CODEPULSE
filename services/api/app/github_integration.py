@@ -7,7 +7,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query
 from fastapi.responses import RedirectResponse
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 from .auth import current_user
 from .config import settings
@@ -60,7 +60,10 @@ def connect(user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not settings.github_client_id:
         raise HTTPException(503, "GitHub OAuth is not configured")
     nonce = secrets.token_urlsafe(24)
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(minutes=10)
+    # Remove expired one-time state records during normal OAuth initiation.
+    db.execute(delete(GitHubOAuthState).where(GitHubOAuthState.expires_at <= now))
     db.add(GitHubOAuthState(nonce=nonce, user_id=user.id, expires_at=expires_at))
     db.commit()
     state = serializer().dumps({"user_id": user.id, "nonce": nonce})
