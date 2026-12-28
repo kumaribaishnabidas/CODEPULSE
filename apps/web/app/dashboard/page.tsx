@@ -185,7 +185,7 @@ export default function Dashboard() {
             {quality&&<span style={small}>{quality.scope.files_analyzed} of {quality.scope.files_available} eligible files analyzed</span>}
           </div>
           {qualityError?<p className="notice" role="alert">{qualityError}</p>:!quality?<p className="muted">Source analysis is loading…</p>:<>
-            <div style={{display:'grid',gridTemplateColumns:'minmax(180px,0.7fr) minmax(280px,1.3fr)',gap:14,marginTop:16}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:14,marginTop:16}}>
               <div style={{background:'#0b1422',border:'1px solid #31415c',borderRadius:12,padding:16}}>
                 <div style={small}>MAINTENANCE SIGNAL INDEX</div>
                 <div style={{font:'700 42px Space Grotesk',marginTop:8}}>{quality.maintenance_health.score===null?'—':quality.maintenance_health.score}<span style={{fontSize:16,color:'#9ba9bf'}}>{quality.maintenance_health.score===null?'':' / 100'}</span></div>
