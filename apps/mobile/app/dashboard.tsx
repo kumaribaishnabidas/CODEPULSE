@@ -50,7 +50,8 @@ export default function Dashboard() {
   const [repos, setRepos] = useState<Repo[]>([]);
   const [selected, setSelected] = useState('');
   const [insights, setInsights] = useState<Insights | null>(null);
-  const [quality, setQuality] = useState<Quality | null>(null);\n  const [contributions, setContributions] = useState<Contributions | null>(null);
+  const [quality, setQuality] = useState<Quality | null>(null);
+  const [contributions, setContributions] = useState<Contributions | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
