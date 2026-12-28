@@ -1,0 +1,195 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
+import WorkspaceSidebar from '../../../components/WorkspaceSidebar';
+import { authenticatedFetch } from '../../../lib-api';
+
+type Repository = { id: string; full_name: string };
+type ActivityEvent = {
+  id: string;
+  type: 'commit' | 'issue' | 'pull_request' | 'analysis_snapshot';
+  title: string;
+  actor: string;
+  occurred_at: string;
+  url: string | null;
+  source: 'GitHub' | 'CODEPULSE';
+  details?: { maintenance_signal_index?: number | null; files_analyzed?: number | null; total_lines?: number | null };
+};
+type ActivityResponse = {
+  repository: string;
+  generated_at: string;
+  events: ActivityEvent[];
+  scope: {
+    window_days: number;
+    commits_returned: number;
+    commit_sample_capped: boolean;
+    issues_and_pull_requests_returned: number;
+    issue_sample_capped: boolean;
+    snapshots_returned: number;
+    events_returned: number;
+    event_limit: number;
+  };
+  methodology: string[];
+};
+
+const panel: CSSProperties = { background: '#101a2a', border: '1px solid #24334b', borderRadius: 6, padding: 20 };
+const muted: CSSProperties = { color: '#9ba9bf', fontSize: 13 };
+const typeLabels: Record<ActivityEvent['type'], string> = {
+  commit: 'Commit',
+  issue: 'Issue',
+  pull_request: 'Pull request',
+  analysis_snapshot: 'Analysis snapshot',
+};
+const typeSymbols: Record<ActivityEvent['type'], string> = {
+  commit: 'C',
+  issue: 'I',
+  pull_request: 'P',
+  analysis_snapshot: 'A',
+};
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium', timeStyle: 'short',
+  }).format(date);
+}
+
+export default function ActivityTimelinePage() {
+  const [repositories, setRepositories] = useState<Repository[]>([]);
+  const [selected, setSelected] = useState('');
+  const [activity, setActivity] = useState<ActivityResponse | null>(null);
+  const [filter, setFilter] = useState('all');
+  const [loadingRepos, setLoadingRepos] = useState(true);
+  const [loadingActivity, setLoadingActivity] = useState(false);
+  const [error, setError] = useState('');
+
+  const request = useCallback(async (path: string) => {
+    const response = await authenticatedFetch(path);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || 'Request failed');
+    return data;
+  }, []);
+
+  const loadActivity = useCallback(async (repositoryId: string) => {
+    if (!repositoryId) return;
+    setLoadingActivity(true);
+    setError('');
+    try {
+      const result = await request('/repositories/' + encodeURIComponent(repositoryId) + '/activity');
+      setActivity(result);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load repository activity.');
+    } finally {
+      setLoadingActivity(false);
+    }
+  }, [request]);
+
+  useEffect(() => {
+    let active = true;
+    request('/integrations/github/repositories')
+      .then((items: Repository[]) => {
+        if (!active) return;
+        setRepositories(items);
+        if (items.length) {
+          setSelected(items[0].id);
+          void loadActivity(items[0].id);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'Could not load repositories.');
+      })
+      .finally(() => { if (active) setLoadingRepos(false); });
+    return () => { active = false; };
+  }, [request, loadActivity]);
+
+  const filteredEvents = useMemo(() => {
+    if (!activity) return [];
+    return filter === 'all' ? activity.events : activity.events.filter(event => event.type === filter);
+  }, [activity, filter]);
+
+  const onRepositoryChange = (id: string) => {
+    setSelected(id);
+    setActivity(null);
+    void loadActivity(id);
+  };
+
+  return (
+    <div className="workspace-shell">
+      <WorkspaceSidebar active="activity" />
+      <main className="workspace-main">
+        <div className="workspace-topbar">
+          <div>
+            <p className="eyebrow">ENGINEERING HISTORY</p>
+            <h1>Activity timeline</h1>
+            <p className="muted">A chronological view of repository changes, collaboration records and saved source-analysis snapshots.</p>
+          </div>
+        </div>
+
+        <section style={{ ...panel, marginTop: 24 }}>
+          <div className="activity-controls">
+            <label htmlFor="activity-repository">Repository</label>
+            <select id="activity-repository" value={selected} disabled={loadingRepos || repositories.length === 0}
+              onChange={event => onRepositoryChange(event.target.value)}>
+              {repositories.map(repo => <option key={repo.id} value={repo.id}>{repo.full_name}</option>)}
+            </select>
+            <button className="btn ghost" type="button" disabled={!selected || loadingActivity}
+              onClick={() => void loadActivity(selected)}>{loadingActivity ? 'Refreshing…' : 'Refresh timeline'}</button>
+          </div>
+          <p style={muted}>Latest 90 days · bounded GitHub activity and local CODEPULSE snapshots</p>
+          {loadingRepos && <p role="status">Loading connected repositories…</p>}
+          {!loadingRepos && repositories.length === 0 && <div className="notice" role="status">No repositories are connected. Connect GitHub and import a repository to build an activity timeline.</div>}
+          {error && <div className="notice" role="alert">{error} <button className="btn ghost" type="button" onClick={() => void loadActivity(selected)}>Retry</button></div>}
+        </section>
+
+        {activity && <>
+          <section className="activity-summary" aria-label="Activity sample coverage">
+            <div><span>Commits sampled</span><strong>{activity.scope.commits_returned}</strong>{activity.scope.commit_sample_capped && <small>Sample cap reached</small>}</div>
+            <div><span>Issues and pull requests</span><strong>{activity.scope.issues_and_pull_requests_returned}</strong>{activity.scope.issue_sample_capped && <small>Sample cap reached</small>}</div>
+            <div><span>Analysis snapshots</span><strong>{activity.scope.snapshots_returned}</strong></div>
+            <div><span>Timeline events</span><strong>{activity.scope.events_returned}/{activity.scope.event_limit}</strong></div>
+          </section>
+
+          <section style={{ ...panel, marginTop: 18 }}>
+            <div className="activity-list-heading">
+              <div><h2 style={{ margin: 0 }}>Recent events</h2><p style={muted}>{activity.repository} · generated {formatDate(activity.generated_at)}</p></div>
+              <label className="activity-filter">Show
+                <select value={filter} onChange={event => setFilter(event.target.value)}>
+                  <option value="all">All events</option>
+                  <option value="commit">Commits</option>
+                  <option value="pull_request">Pull requests</option>
+                  <option value="issue">Issues</option>
+                  <option value="analysis_snapshot">Analysis snapshots</option>
+                </select>
+              </label>
+            </div>
+            {loadingActivity ? <p role="status">Loading timeline…</p> : filteredEvents.length === 0 ? (
+              <div className="activity-empty" role="status">No events match this filter in the selected time window.</div>
+            ) : (
+              <ol className="activity-timeline">
+                {filteredEvents.map(event => <li key={event.id} className="activity-event">
+                  <span className={'activity-event-symbol activity-' + event.type} aria-hidden="true">{typeSymbols[event.type]}</span>
+                  <div className="activity-event-content">
+                    <div className="activity-event-meta"><span>{typeLabels[event.type]}</span><time dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time></div>
+                    <h3>{event.url ? <a href={event.url} target="_blank" rel="noreferrer">{event.title}</a> : event.title}</h3>
+                    <p>{event.source === 'CODEPULSE' ? 'Captured by CODEPULSE' : 'By ' + event.actor}</p>
+                    {event.details && <div className="activity-snapshot-details">
+                      <span>Maintenance signal index: {event.details.maintenance_signal_index ?? 'Not available'}</span>
+                      {event.details.files_analyzed !== null && event.details.files_analyzed !== undefined && <span>Files analyzed: {event.details.files_analyzed}</span>}
+                      {event.details.total_lines !== null && event.details.total_lines !== undefined && <span>Lines: {event.details.total_lines.toLocaleString()}</span>}
+                    </div>}
+                  </div>
+                </li>)}
+              </ol>
+            )}
+          </section>
+
+          <details className="activity-methodology" style={{ ...panel, marginTop: 18 }}>
+            <summary>Timeline coverage and methodology</summary>
+            <ul>{activity.methodology.map(note => <li key={note}>{note}</li>)}</ul>
+          </details>
+        </>}
+      </main>
+    </div>
+  );
+}
