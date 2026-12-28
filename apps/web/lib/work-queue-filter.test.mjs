@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countUniqueWorkItems, filterWorkQueueGroups } from './work-queue-filter.mjs';
+import { countUniqueWorkItems, filterWorkQueueGroups, summarizeUniqueWorkItems } from './work-queue-filter.mjs';
 
 const groups = [
   { key: 'stale_pull_requests', title: 'Stale PRs', count: 1, items: [
@@ -12,6 +12,13 @@ const groups = [
   ] },
   { key: 'unassigned_issues', title: 'Unassigned', count: 1, items: [
     { number: 20, title: 'Document API', author: 'erin', labels: ['docs'] },
+  ] },
+  { key: 'stale_issues', title: 'Stale issues', count: 1, items: [
+    { number: 20, title: 'Document API', author: 'erin' },
+    { number: 21, title: 'Fix import error', author: 'frank' },
+  ] },
+  { key: 'draft_pull_requests', title: 'Draft PRs', count: 1, items: [
+    { number: 13, title: 'Add dashboard chart', author: 'carol' },
   ] },
 ];
 
@@ -27,12 +34,12 @@ test('filters by issue number, label, author and requested reviewer', () => {
   assert.equal(filterWorkQueueGroups(groups, '13')[1].items.length, 1);
   assert.equal(filterWorkQueueGroups(groups, 'docs')[2].items.length, 1);
   assert.equal(filterWorkQueueGroups(groups, 'dave')[1].items.length, 1);
-  assert.equal(filterWorkQueueGroups(groups, 'carol')[1].items.length, 1);
+  assert.equal(filterWorkQueueGroups(groups, 'carol')[1].items.length, 2);
 });
 
 test('restricts results to the selected queue category', () => {
   const result = filterWorkQueueGroups(groups, '', 'stale');
-  assert.deepEqual(result.map(group => group.key), ['stale_pull_requests']);
+  assert.deepEqual(result.map(group => group.key), ['stale_pull_requests', 'stale_issues']);
 });
 
 test('keeps overlapping queue entries and returns empty groups for no matches', () => {
@@ -42,9 +49,10 @@ test('keeps overlapping queue entries and returns empty groups for no matches', 
 });
 
 test('counts distinct issues and pull requests without double-counting overlapping queues', () => {
-  assert.equal(countUniqueWorkItems(groups), 3);
-  assert.equal(countUniqueWorkItems([]), 0);
-  assert.equal(countUniqueWorkItems([{ items: [{ number: 0 }, { number: 2 }, { number: 2 }, { number: -1 }] }]), 1);
+  assert.equal(countUniqueWorkItems(groups), 4);
+  assert.deepEqual(summarizeUniqueWorkItems(groups), { pull_requests: 2, issues: 2, total: 4 });
+  assert.deepEqual(summarizeUniqueWorkItems([]), { pull_requests: 0, issues: 0, total: 0 });
+  assert.deepEqual(summarizeUniqueWorkItems([{ key: 'stale_issues', items: [{ number: 0 }, { number: 2 }, { number: 2 }, { number: -1 }] }]), { pull_requests: 0, issues: 1, total: 1 });
 });
 
 test('does not mutate source queue data', () => {
