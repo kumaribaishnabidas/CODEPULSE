@@ -55,12 +55,26 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must use a production database, not SQLite")
             if not self.cors_origin_list or "*" in self.cors_origin_list:
                 raise ValueError("CORS_ORIGINS must contain explicit origins and cannot include '*'")
+            for origin in self.cors_origin_list:
+                parsed_origin = urlparse(origin)
+                if (
+                    parsed_origin.scheme != "https"
+                    or not parsed_origin.netloc
+                    or parsed_origin.username
+                    or parsed_origin.password
+                    or parsed_origin.path not in ("", "/")
+                    or parsed_origin.query
+                    or parsed_origin.fragment
+                ):
+                    raise ValueError("Every production CORS origin must be a valid HTTPS origin without a path")
             for setting_name, value in (
                 ("FRONTEND_URL", self.frontend_url),
                 ("GITHUB_CALLBACK_URL", self.github_callback_url if self.github_client_id else ""),
             ):
-                if value and urlparse(value).scheme != "https":
-                    raise ValueError(f"{setting_name} must use HTTPS in production")
+                if value:
+                    parsed_url = urlparse(value)
+                    if parsed_url.scheme != "https" or not parsed_url.netloc or parsed_url.username or parsed_url.password:
+                        raise ValueError(f"{setting_name} must be a valid HTTPS URL in production")
         return self
 
 
