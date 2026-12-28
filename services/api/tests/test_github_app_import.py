@@ -2,13 +2,14 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import create_engine
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 from fastapi import HTTPException
 
 from app.github_integration import (
     _installation_repositories,
+    commit_repository_changes,
     _public_selected_repositories,
     headers,
     repository_access_token,
@@ -208,3 +209,30 @@ def test_repository_identity_is_unique_per_user():
     finally:
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
+
+
+
+@pytest.mark.parametrize(
+    ("database_error", "expected_status"),
+    [
+        (IntegrityError("insert", {}, Exception("duplicate")), 409),
+        (SQLAlchemyError("database unavailable"), 503),
+    ],
+)
+def test_repository_commit_rolls_back_database_errors(database_error, expected_status):
+    class FailedSession:
+        rolled_back = False
+
+        def commit(self):
+            raise database_error
+
+        def rollback(self):
+            self.rolled_back = True
+
+    db = FailedSession()
+
+    with pytest.raises(HTTPException) as error:
+        commit_repository_changes(db)
+
+    assert error.value.status_code == expected_status
+    assert db.rolled_back is True
