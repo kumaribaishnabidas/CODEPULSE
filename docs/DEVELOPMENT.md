@@ -104,3 +104,19 @@ The update endpoint requires a valid access token, trims and validates the displ
 The code-quality response includes `language_profiles`, an aggregation of the inspected source-file reports grouped by file extension. Each language profile reports analyzed file count, total source lines, detected functions, long functions, long files, and TODO/FIXME/XXX markers. Profiles are ordered by total source lines, descending, with a stable language-name tie-breaker.
 
 These values describe the bounded source sample (up to 80 eligible files, 256 KB per file); they are not extrapolated to uninspected files and are not quality rankings. JavaScript/TypeScript function counts and lengths remain heuristic. The dashboard's Language footprint table is intended to show the composition of the inspected repository sample alongside, not as a replacement for, the maintenance-signal index and per-file findings.
+
+
+## Source-quality history
+
+Successful `GET /api/v1/repositories/{repository_id}/code-quality` analyses are persisted as source-quality snapshots. The history endpoint is `GET /api/v1/repositories/{repository_id}/code-quality/snapshots?limit=12` (limit 1–100), scoped to the authenticated user and repository. Each record stores the analysis timestamp, summary metrics, maintenance-signal index and language profiles; it does not duplicate full per-file source reports.
+
+The dashboard compares the two newest successful snapshots for the maintenance index, source lines, detected and long functions, TODO markers, and average Python complexity. A first snapshot is recorded only after a successful full source inspection. Historical records are not backfilled, and comparisons can be affected by the bounded 80-file inspection sample and changes to repository contents or default branch.
+
+Apply the new migration before deploying the API:
+
+```bash
+cd services/api
+alembic upgrade head
+```
+
+Migration `0004_source_quality_snapshots` creates the user- and repository-scoped history table and its lookup indexes. Existing repository activity snapshots are unchanged.
