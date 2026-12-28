@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from . import models  # noqa: F401
+from .activity import router as activity_router
 from .auth import router as auth_router
 from .code_quality import router as code_quality_router
 from .contributions import router as contributions_router
@@ -36,6 +37,7 @@ app.include_router(github_router)
 app.include_router(insights_router)
 app.include_router(code_quality_router)
 app.include_router(contributions_router)
+app.include_router(activity_router)
 app.include_router(work_queue_router)
 
 
