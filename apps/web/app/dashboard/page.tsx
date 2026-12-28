@@ -14,6 +14,7 @@ type Activity = {sha:string;message:string;author:string;url:string;date:string}
 type WorkItem = {number:number;title:string;state:string;author:string;url:string;updated_at:string};
 type Insights = {repository:Repo;period:{days:number;since:string};metrics:{commits_last_30_days:number;open_pull_requests:number;merged_pull_requests_last_30_days:number;open_issues:number};weekly_commit_activity:Array<{week_start:string;week_end:string;commits:number}>;recent_commits:Activity[];recent_pull_requests:WorkItem[];recent_issues:WorkItem[];generated_at:string};
 type Snapshot = {id:string;captured_at:string;metrics:Insights['metrics'];weekly_commit_activity:Insights['weekly_commit_activity']};
+type QualitySnapshot = {id:string;captured_at:string;summary:Quality['summary'];maintenance_health:Quality['maintenance_health'];language_profiles:Quality['language_profiles']};
 type Quality = {repository:string;branch:string;generated_at:string;scope:{files_analyzed:number;files_available:number;file_limit:number;truncated:boolean};summary:{total_lines:number;long_files:number;todo_markers:number;functions:number;long_functions:number;python_files:number;python_functions:number;python_parse_errors:number;average_python_function_complexity:number|null;max_python_function_complexity:number};maintenance_health:{score:number|null;band:string;factors:Array<{key:string;label:string;observed:string|number|null;weight:number;penalty:number;threshold:string}>;recommendations:Array<{key:string;title:string;priority:'High'|'Review';action:string;caveat:string;penalty:number;affected_files:string[]}>;method:string};languages:Record<string,number>;language_profiles:Array<{language:string;files:number;total_lines:number;functions:number;long_functions:number;long_files:number;todo_markers:number}>;files:Array<{path:string;language:string;lines:number;todo_markers:number;long_file:boolean;functions:number;long_functions:number;max_function_lines:number;average_function_lines:number;average_function_complexity:number|null;max_function_complexity:number|null;parse_error:string|null}>;methodology:{limitations:string[]}};
 const panel:CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
 const small:React.CSSProperties={color:'#9ba9bf',fontSize:13};
@@ -26,6 +27,8 @@ export default function Dashboard() {
   const [snapshots,setSnapshots]=useState<Snapshot[]>([]);
   const [snapshotError,setSnapshotError]=useState('');
   const [quality,setQuality]=useState<Quality|null>(null);
+  const [qualitySnapshots,setQualitySnapshots]=useState<QualitySnapshot[]>([]);
+  const [qualitySnapshotError,setQualitySnapshotError]=useState('');
   const [qualityError,setQualityError]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
@@ -47,7 +50,7 @@ export default function Dashboard() {
     const requestId=++insightsRequest.current;
     if(activeInsightsRepo.current!==id){
       activeInsightsRepo.current=id;
-      setInsights(null);setSnapshots([]);setSnapshotError('');setQuality(null);setQualityError('');
+      setInsights(null);setSnapshots([]);setSnapshotError('');setQuality(null);setQualityError('');setQualitySnapshots([]);setQualitySnapshotError('');
     }
     if(!id){setInsights(null);setSnapshots([]);setQuality(null);setRefreshing(false);return;}
     setRefreshing(true);setError('');setQualityError('');
@@ -65,6 +68,13 @@ export default function Dashboard() {
       try{
         const qualityResult=await api('/repositories/'+id+'/code-quality');
         if(requestId===insightsRequest.current)setQuality(qualityResult);
+        try{
+          const qualityHistory=await api('/repositories/'+id+'/code-quality/snapshots?limit=12');
+          if(requestId===insightsRequest.current)setQualitySnapshots(qualityHistory.snapshots||[]);
+          if(requestId===insightsRequest.current)setQualitySnapshotError('');
+        }catch(historyError){
+          if(requestId===insightsRequest.current)setQualitySnapshotError(historyError instanceof Error?historyError.message:'Source-quality history is unavailable.');
+        }
       }catch(e){
         if(requestId===insightsRequest.current)setQualityError(e instanceof Error?e.message:'Source analysis is temporarily unavailable.');
       }
@@ -223,6 +233,34 @@ export default function Dashboard() {
                 ['Python parse errors',quality.summary.python_parse_errors],
               ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px Space Grotesk',marginTop:8}}>{value===null?'—':value}</div></div>)}
             </div>
+            <section style={{marginTop:22}}>
+              <h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Source-quality history</h3>
+              <p style={small}>Changes between the two most recent successful source inspections. Historical records begin after this feature is deployed; earlier analyses are not reconstructed.</p>
+              {qualitySnapshotError?<p className="notice" role="alert">{qualitySnapshotError}</p>:qualitySnapshots.length<2?<p style={small}>{qualitySnapshots.length===0?'The first source-quality snapshot was not returned yet.':'One snapshot is recorded. Refresh the analysis later to calculate changes.'}</p>:(()=>{
+                const latest=qualitySnapshots[0];
+                const previous=qualitySnapshots[1];
+                const metrics=[
+                  ['Maintenance index',latest.maintenance_health.score,previous.maintenance_health.score],
+                  ['Source lines',latest.summary.total_lines,previous.summary.total_lines],
+                  ['Detected functions',latest.summary.functions,previous.summary.functions],
+                  ['Long functions',latest.summary.long_functions,previous.summary.long_functions],
+                  ['TODO markers',latest.summary.todo_markers,previous.summary.todo_markers],
+                  ['Python avg. complexity',latest.summary.average_python_function_complexity,previous.summary.average_python_function_complexity],
+                ];
+                return <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,marginTop:12}}>
+                  {metrics.map(([label,current,prior])=>{
+                    const valid=typeof current==='number'&&typeof prior==='number';
+                    const delta=valid?current-prior:null;
+                    return <article key={String(label)} style={{background:'#0b1422',border:'1px solid #24334b',borderRadius:10,padding:12}}>
+                      <div style={small}>{label}</div>
+                      <div style={{font:'600 20px Space Grotesk',marginTop:6}}>{current===null?'—':current}</div>
+                      <div style={{...small,marginTop:4}}>Change: {delta===null?'Not comparable':delta===0?'No change':delta>0?'+'+Number(delta.toFixed(2)):Number(delta.toFixed(2))}</div>
+                    </article>;
+                  })}
+                  <p style={{...small,gridColumn:'1 / -1'}}>Latest: {new Date(latest.captured_at).toLocaleString()} · Previous: {new Date(previous.captured_at).toLocaleString()}. A higher maintenance index is not necessarily proof of better runtime quality; it is a change in the same heuristic sample-based measure.</p>
+                </div>;
+              })()}
+            </section>
             <section style={{marginTop:22}}>
               <h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Language footprint</h3>
               <p style={small}>Repository-wide totals grouped by detected source language in the inspected sample. Counts are descriptive, not quality rankings.</p>
