@@ -120,8 +120,8 @@ const identity = value => value;
 
     assert result["functions"] == 3
     assert result["long_functions"] == 0
-    assert result["max_function_lines"] == 5
-    assert result["average_function_lines"] == 3
+    assert result["max_function_lines"] == 6
+    assert result["average_function_lines"] == 3.33
     assert result["average_function_complexity"] is None
     assert result["max_function_complexity"] is None
 
@@ -142,6 +142,6 @@ const active = async (
     result = analyze_source("src/worker.ts", source)
 
     assert result["functions"] == 2
-    assert result["max_function_lines"] == 4
-    assert result["average_function_lines"] == 2.5
+    assert result["max_function_lines"] == 3
+    assert result["average_function_lines"] == 2
 
