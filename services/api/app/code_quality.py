@@ -150,7 +150,7 @@ def analyze_source(path: str, source: str) -> dict:
 
 
 
-def calculate_maintenance_score(summary: dict, files_analyzed: int) -> dict:
+def calculate_maintenance_score(summary: dict, files_analyzed: int, file_reports: list[dict] | None = None) -> dict:
     """Return an explainable heuristic index from measured source indicators.
 
     This is a bounded maintenance-signal index, not an industry-standard quality
@@ -265,6 +265,17 @@ def calculate_maintenance_score(summary: dict, files_analyzed: int) -> dict:
             "action": recommendation_catalog[factor["key"]][0],
             "caveat": recommendation_catalog[factor["key"]][1],
             "penalty": factor["penalty"],
+            "affected_files": [
+                report["path"]
+                for report in (file_reports or [])
+                if (
+                    (factor["key"] == "long_files" and report.get("long_file"))
+                    or (factor["key"] == "long_functions" and report.get("long_functions", 0) > 0)
+                    or (factor["key"] == "todo_density" and report.get("todo_markers", 0) > 0)
+                    or (factor["key"] == "python_parse_errors" and report.get("language") == "py" and report.get("parse_error"))
+                    or (factor["key"] == "python_complexity" and report.get("language") == "py" and (report.get("max_function_complexity") or 0) >= 10)
+                )
+            ][:5],
         }
         for factor in factors
         if factor["penalty"] > 0
@@ -388,6 +399,7 @@ def repository_code_quality(
                 ) if any(r["functions"] for r in parsed_python) else None,
             },
             len(reports),
+            reports,
         ),
         "methodology": {
             "python_complexity": "AST-based decision-point count; baseline 1 per function",
