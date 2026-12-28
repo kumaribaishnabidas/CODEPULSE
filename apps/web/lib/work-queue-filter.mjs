@@ -41,10 +41,25 @@ export function countUniqueWorkItems(groups) {
   const numbers = new Set();
   for (const group of Array.isArray(groups) ? groups : []) {
     for (const item of Array.isArray(group?.items) ? group.items : []) {
-      if (Number.isSafeInteger(item?.number) && item.number > 0) {
-        numbers.add(item.number);
-      }
+      if (Number.isSafeInteger(item?.number) && item.number > 0) numbers.add(item.number);
     }
   }
   return numbers.size;
+}
+
+/** Return distinct pull-request and issue counts, deduplicated within each kind. */
+export function summarizeUniqueWorkItems(groups) {
+  const pullRequests = new Set();
+  const issues = new Set();
+  const pullRequestKeys = new Set(['stale_pull_requests', 'awaiting_review', 'draft_pull_requests']);
+  const issueKeys = new Set(['stale_issues', 'unassigned_issues']);
+
+  for (const group of Array.isArray(groups) ? groups : []) {
+    const target = pullRequestKeys.has(group?.key) ? pullRequests : issueKeys.has(group?.key) ? issues : null;
+    if (!target) continue;
+    for (const item of Array.isArray(group?.items) ? group.items : []) {
+      if (Number.isSafeInteger(item?.number) && item.number > 0) target.add(item.number);
+    }
+  }
+  return { pull_requests: pullRequests.size, issues: issues.size, total: pullRequests.size + issues.size };
 }
