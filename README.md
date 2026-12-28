@@ -1,6 +1,8 @@
 # CODEPULSE
 
-**Developer Intelligence Platform** — evidence-based visibility into repository activity, pull-request flow, issue movement, and engineering delivery.
+**Developer Intelligence Platform**
+
+**Live Demo:** [https://codepulse-aold.vercel.app](https://codepulse-aold.vercel.app) — evidence-based visibility into repository activity, pull-request flow, issue movement, and engineering delivery.
 
 CODEPULSE connects to GitHub with read-only permissions, imports repository metadata, and provides a foundation for analytics grounded in source-platform data. It does not fabricate developer productivity scores or synthetic activity.
 
