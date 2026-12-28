@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta, timezone
+import base64
 
 from fastapi import HTTPException
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.code_quality import repository_source_quality_snapshots
+from app.code_quality import repository_code_quality, repository_source_quality_snapshots
 from app.database import Base
 from app.models import Repository, SourceQualitySnapshot, User
 
@@ -84,6 +85,63 @@ def test_source_quality_snapshot_endpoint_is_scoped_and_newest_first():
                 assert exc.status_code == 404
             else:
                 raise AssertionError("A user must not read another user's source-quality history")
+    finally:
+        Base.metadata.drop_all(engine)
+        engine.dispose()
+
+
+
+def test_successful_source_analysis_persists_snapshot(monkeypatch):
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as db:
+            user = _user("quality-persist@example.com")
+            db.add(user)
+            db.flush()
+            repository = Repository(
+                user_id=user.id,
+                github_repo_id="789",
+                name="persist-sample",
+                full_name="owner/persist-sample",
+                html_url="https://github.com/owner/persist-sample",
+                default_branch="main",
+            )
+            db.add(repository)
+            db.flush()
+
+            def fake_github_get(client, url, token, params=None):
+                if "/git/trees/" in url:
+                    return {"tree": [{
+                        "type": "blob",
+                        "size": 40,
+                        "path": "src/sample.py",
+                        "sha": "blob-sha",
+                    }]}
+                return {"content": base64.b64encode(
+                    b"def sample(value):\\n    if value:\\n        return True\\n    return False\\n"
+                ).decode("ascii")}
+
+            monkeypatch.setattr("app.code_quality._github_get", fake_github_get)
+            monkeypatch.setattr("app.code_quality.repository_access_token", lambda connection, repo: "test-token")
+
+            result = repository_code_quality(
+                repository_id=repository.id,
+                user=user,
+                db=db,
+            )
+            saved = db.scalar(select(SourceQualitySnapshot).where(
+                SourceQualitySnapshot.repository_id == repository.id,
+                SourceQualitySnapshot.user_id == user.id,
+            ))
+            assert saved is not None
+            assert saved.summary == result["summary"]
+            assert saved.maintenance_health == result["maintenance_health"]
+            assert saved.language_profiles == result["language_profiles"]
     finally:
         Base.metadata.drop_all(engine)
         engine.dispose()
