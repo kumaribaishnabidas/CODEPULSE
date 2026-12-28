@@ -55,6 +55,9 @@ def test_maintenance_score_is_transparent_and_penalizes_measured_signals():
     assert all(factor["weight"] > 0 for factor in result["factors"])
     assert all(0 <= factor["penalty"] <= factor["weight"] for factor in result["factors"])
     assert "weighted average" in result["method"]
+    assert result["recommendations"]
+    assert result["recommendations"][0]["priority"] in {"High", "Review"}
+    assert all(item["action"] and item["caveat"] for item in result["recommendations"])
 
 
 def test_maintenance_score_excludes_python_only_factors_for_non_python_repositories():
@@ -74,6 +77,7 @@ def test_maintenance_score_excludes_python_only_factors_for_non_python_repositor
 
     assert result["score"] == 100
     assert result["band"] == "Strong"
+    assert result["recommendations"] == []
     assert {factor["key"] for factor in result["factors"]} == {
         "long_files", "long_functions", "todo_density",
     }
