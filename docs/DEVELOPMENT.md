@@ -64,7 +64,7 @@ The Expo dashboard uses the signed-in user's stored access token to retrieve the
 
 The authenticated endpoint `GET /api/v1/repositories/{repository_id}/contributions` aggregates GitHub REST API events over a 90-day window. It reports contributor commit counts, authored and merged pull requests, review counts, weekly commit totals, average first-review latency, and average merge duration.
 
-The endpoint is deliberately bounded: up to 100 commits, 50 recently updated pull requests, and review details for at most 15 pull requests. The response includes sampling flags and methodology notes. These are observable event counts and workflow timings, not measures of individual productivity, effort, skill, or code quality. GitHub OAuth remains read-only for repository metadata and activity.
+The endpoint is deliberately bounded: up to 100 commits, 50 recently updated pull requests, and review details for at most 15 pull requests. Weekly commit buckets are derived from the returned dated commits; the web dashboard summarizes those buckets without filling missing weeks or extrapolating activity. When the 100-commit cap is reached, the UI explicitly warns that trend totals may under-represent activity. The response includes sampling flags and methodology notes. These are observable event counts and workflow timings, not measures of individual productivity, effort, skill, or code quality. GitHub OAuth remains read-only for repository metadata and activity.
 
 
 ## Repository attention queue
