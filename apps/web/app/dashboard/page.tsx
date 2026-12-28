@@ -133,20 +133,20 @@ export default function Dashboard() {
   }
   return <main className="shell workspace-shell">\n    <WorkspaceSidebar active="dashboard" />
     <div className="workspace-page-actions"><button className="btn ghost" onClick={signOut}>Sign out</button></div>
-    <section style={{padding:'58px 0 28px'}}><div className="eyebrow">DEVELOPER INTELLIGENCE</div><h1 style={{font:'700 42px Space Grotesk',letterSpacing:-1.5,margin:'12px 0'}}>{user? `Welcome back, ${user.full_name}`:'Your workspace'}</h1><p className="muted">Repository activity and engineering signals from your connected GitHub account.</p></section>
+    <section style={{padding:'58px 0 28px'}}><div className="eyebrow">DEVELOPER INTELLIGENCE</div><h1 style={{font:'700 42px system-ui',letterSpacing:-1.5,margin:'12px 0'}}>{user? `Welcome back, ${user.full_name}`:'Your workspace'}</h1><p className="muted">Repository activity and engineering signals from your connected GitHub account.</p></section>
     {loading?<DashboardSkeleton />:repos.length===0?<section className="panel"><div className="eyebrow">WORKSPACE SETUP</div><h2>No repositories connected yet</h2><p className="muted">Connect GitHub and import repositories to start exploring activity, collaboration and maintenance signals grounded in source data.</p>{error&&<div className="notice" role="alert">{error} <button className="btn ghost" onClick={()=>window.location.reload()}>Retry workspace</button></div>}<div style={{display:'flex',gap:10,flexWrap:'wrap'}}><a className="btn" href="/settings/integrations">Connect GitHub</a><a className="btn ghost" href="/login">Return to sign in</a></div></section>:<>
       <section className="panel" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
-        <div><div className="eyebrow">ACTIVE REPOSITORY</div><div style={{font:'600 20px Space Grotesk',marginTop:8}}>{repos.find(r=>r.id===selected)?.full_name||'Select a repository'}</div><p style={small}>{repos.find(r=>r.id===selected)?.description||'Live repository signals'}</p></div>
+        <div><div className="eyebrow">ACTIVE REPOSITORY</div><div style={{font:'600 20px system-ui',marginTop:8}}>{repos.find(r=>r.id===selected)?.full_name||'Select a repository'}</div><p style={small}>{repos.find(r=>r.id===selected)?.description||'Live repository signals'}</p></div>
         <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><select aria-label="Select repository" value={selected} onChange={e=>{setSelected(e.target.value);loadInsights(e.target.value);}} style={{background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:9,padding:12,maxWidth:280}}>{repos.map(r=><option value={r.id} key={r.id}>{r.full_name}</option>)}</select><button className="btn" disabled={refreshing} aria-busy={refreshing} onClick={()=>loadInsights(selected)}>{refreshing?'Refreshing…':'Refresh insights'}</button></div>
       </section>
       {error&&<div className="notice" role="alert" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><span>{error}</span><button className="btn ghost" disabled={refreshing} onClick={()=>loadInsights(selected)}>Retry insights</button></div>}
-      {insights&&<><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,margin:'24px 0 12px',flexWrap:'wrap'}}><h2 style={{font:'600 22px Space Grotesk'}}>Repository signals</h2><span style={small}>30-day window · refreshed {date(insights.generated_at)}</span></div>
+      {insights&&<><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,margin:'24px 0 12px',flexWrap:'wrap'}}><h2 style={{font:'600 22px system-ui'}}>Repository signals</h2><span style={small}>30-day window · refreshed {date(insights.generated_at)}</span></div>
         <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:14}}>
-          {[['Commits · 30 days',insights.metrics.commits_last_30_days],['Open pull requests',insights.metrics.open_pull_requests],['Merged PRs · 30 days',insights.metrics.merged_pull_requests_last_30_days],['Open issues',insights.metrics.open_issues]].map(([label,value])=><article className="panel" key={label}><div style={small}>{label}</div><div style={{font:'700 34px Space Grotesk',marginTop:10}}>{value}</div></article>)}
+          {[['Commits · 30 days',insights.metrics.commits_last_30_days],['Open pull requests',insights.metrics.open_pull_requests],['Merged PRs · 30 days',insights.metrics.merged_pull_requests_last_30_days],['Open issues',insights.metrics.open_issues]].map(([label,value])=><article className="panel" key={label}><div style={small}>{label}</div><div style={{font:'700 34px system-ui',marginTop:10}}>{value}</div></article>)}
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap'}}>
-            <div><div className="eyebrow">RECENT ACTIVITY TREND</div><h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Weekly commit activity</h2><p style={small}>Four consecutive seven-day buckets from GitHub commit search.</p></div>
+            <div><div className="eyebrow">RECENT ACTIVITY TREND</div><h2 style={{font:'600 20px system-ui',margin:'8px 0'}}>Weekly commit activity</h2><p style={small}>Four consecutive seven-day buckets from GitHub commit search.</p></div>
             <span style={small}>{insights.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)} commits across four weeks</span>
           </div>
           {insights.weekly_commit_activity.length===0?<p style={small}>GitHub returned no weekly activity buckets.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,alignItems:'end',marginTop:18}}>
@@ -154,7 +154,7 @@ export default function Dashboard() {
               const max=Math.max(1,...insights.weekly_commit_activity.map(item=>item.commits));
               const height=Math.max(5,Math.round((week.commits/max)*112));
               return <div key={week.week_start} style={{minWidth:0,textAlign:'center'}}>
-                <div style={{font:'600 13px Space Grotesk',marginBottom:8}}>{week.commits}</div>
+                <div style={{font:'600 13px system-ui',marginBottom:8}}>{week.commits}</div>
                 <div title={week.commits+' commits'} style={{height:height+'px',background:'linear-gradient(180deg,#5c9dff,#3566c7)',borderRadius:'7px 7px 2px 2px',maxWidth:64,margin:'0 auto'}} />
                 <div style={{...small,fontSize:11,marginTop:8}}>{date(week.week_start)}</div>
               </div>;
@@ -164,7 +164,7 @@ export default function Dashboard() {
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><div><div className="eyebrow">PERSISTED HISTORY</div>
-          <h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Repository snapshots</h2></div><div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><label style={small}>Period <select aria-label="Filter snapshot history by period" value={snapshotRange} onChange={event=>setSnapshotRange(event.target.value as 'all'|'7'|'30'|'90')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label style={small}>Order <select aria-label="Sort snapshot history" value={snapshotSort} onChange={event=>setSnapshotSort(event.target.value as 'newest'|'oldest')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label><button className="btn ghost" disabled={visibleSnapshots.length===0} onClick={()=>downloadSnapshotCsv('repository-activity', [['Captured at','Commits · 30 days','Open pull requests','Merged PRs · 30 days','Open issues','Weekly commits'], ...visibleSnapshots.map(item=>[item.captured_at,item.metrics.commits_last_30_days,item.metrics.open_pull_requests,item.metrics.merged_pull_requests_last_30_days,item.metrics.open_issues,item.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)])])}>Export filtered CSV</button></div></div>
+          <h2 style={{font:'600 20px system-ui',margin:'8px 0'}}>Repository snapshots</h2></div><div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><label style={small}>Period <select aria-label="Filter snapshot history by period" value={snapshotRange} onChange={event=>setSnapshotRange(event.target.value as 'all'|'7'|'30'|'90')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label style={small}>Order <select aria-label="Sort snapshot history" value={snapshotSort} onChange={event=>setSnapshotSort(event.target.value as 'newest'|'oldest')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label><button className="btn ghost" disabled={visibleSnapshots.length===0} onClick={()=>downloadSnapshotCsv('repository-activity', [['Captured at','Commits · 30 days','Open pull requests','Merged PRs · 30 days','Open issues','Weekly commits'], ...visibleSnapshots.map(item=>[item.captured_at,item.metrics.commits_last_30_days,item.metrics.open_pull_requests,item.metrics.merged_pull_requests_last_30_days,item.metrics.open_issues,item.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)])])}>Export filtered CSV</button></div></div>
           <p style={small}>Saved after successful refreshes. Compare actual recorded metrics over time; older snapshots are not backfilled.</p>
           {snapshotError?<p className="notice" role="alert">{snapshotError}</p>:snapshots.length===0?<p style={small}>No saved snapshots are available yet. Refresh insights to record the first snapshot.</p>:<>
             <p style={small}>Showing {visibleSnapshots.length} of {snapshots.length} snapshots. CSV export follows the active period and sort order.</p>
@@ -178,7 +178,7 @@ export default function Dashboard() {
                 ['Open issues',snapshotDeltas.open_issues],
               ].map(([label,value])=><div key={label} style={{background:'#0b1422',border:'1px solid #24334b',borderRadius:10,padding:12}}>
                 <div style={small}>Change since previous · {label}</div>
-                <div style={{font:'600 20px Space Grotesk',marginTop:6}}>{formatSnapshotDelta(Number(value))}</div>
+                <div style={{font:'600 20px system-ui',marginTop:6}}>{formatSnapshotDelta(Number(value))}</div>
               </div>)}
             </div>}
             <div style={{overflowX:'auto'}}>
@@ -198,34 +198,34 @@ export default function Dashboard() {
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap'}}>
-            <div><h2 style={{font:'600 20px Space Grotesk',margin:'0 0 5px'}}>Recent repository activity</h2><p style={small}>Search commit messages, pull requests, issues and authors.</p></div>
+            <div><h2 style={{font:'600 20px system-ui',margin:'0 0 5px'}}>Recent repository activity</h2><p style={small}>Search commit messages, pull requests, issues and authors.</p></div>
             <label className="repository-search" style={{maxWidth:360,flex:'1 1 240px'}}>
               <span aria-hidden="true">⌕</span>
               <input type="search" value={activityQuery} onChange={event=>setActivityQuery(event.target.value)} placeholder="Filter recent activity…" aria-label="Filter recent repository activity" />
             </label>
           </div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:16,marginTop:12}}>
-            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Recent commits</h3>{filteredCommits.length?filteredCommits.map(c=><div key={c.sha} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={c.url} target="_blank" rel="noreferrer"><strong>{c.message||'Commit'}</strong></a><div style={small}>{c.sha} · {c.author} · {c.date?date(c.date):'Date unavailable'}</div></div>):<p style={small}>{activityQuery?'No commits match this filter.':'No commits returned by GitHub.'}</p>}</article>
-            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Pull requests</h3>{filteredPullRequests.length?filteredPullRequests.map(p=><div key={p.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={p.url} target="_blank" rel="noreferrer"><strong>#{p.number} {p.title}</strong></a><div style={small}>{p.state} · {p.author||'Unknown'} · {date(p.updated_at)}</div></div>):<p style={small}>{activityQuery?'No pull requests match this filter.':'No pull requests returned by GitHub.'}</p>}</article>
-            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Open issues</h3>{filteredIssues.length?filteredIssues.map(i=><div key={i.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={i.url} target="_blank" rel="noreferrer"><strong>#{i.number} {i.title}</strong></a><div style={small}>{i.author||'Unknown'} · {date(i.updated_at)}</div></div>):<p style={small}>{activityQuery?'No issues match this filter.':'No open issues returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px system-ui',marginTop:0}}>Recent commits</h3>{filteredCommits.length?filteredCommits.map(c=><div key={c.sha} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={c.url} target="_blank" rel="noreferrer"><strong>{c.message||'Commit'}</strong></a><div style={small}>{c.sha} · {c.author} · {c.date?date(c.date):'Date unavailable'}</div></div>):<p style={small}>{activityQuery?'No commits match this filter.':'No commits returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px system-ui',marginTop:0}}>Pull requests</h3>{filteredPullRequests.length?filteredPullRequests.map(p=><div key={p.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={p.url} target="_blank" rel="noreferrer"><strong>#{p.number} {p.title}</strong></a><div style={small}>{p.state} · {p.author||'Unknown'} · {date(p.updated_at)}</div></div>):<p style={small}>{activityQuery?'No pull requests match this filter.':'No pull requests returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px system-ui',marginTop:0}}>Open issues</h3>{filteredIssues.length?filteredIssues.map(i=><div key={i.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={i.url} target="_blank" rel="noreferrer"><strong>#{i.number} {i.title}</strong></a><div style={small}>{i.author||'Unknown'} · {date(i.updated_at)}</div></div>):<p style={small}>{activityQuery?'No issues match this filter.':'No open issues returned by GitHub.'}</p>}</article>
           </div>
           {activityQuery&&<button className="btn ghost" style={{marginTop:10}} onClick={()=>setActivityQuery('')}>Clear activity filter</button>}
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap'}}>
-            <div><div className="eyebrow">STATIC SOURCE INSPECTION</div><h2 style={{font:'600 22px Space Grotesk',margin:'8px 0'}}>Code quality indicators</h2><p style={small}>Bounded inspection of source files on the repository default branch. No code is executed.</p></div>
+            <div><div className="eyebrow">STATIC SOURCE INSPECTION</div><h2 style={{font:'600 22px system-ui',margin:'8px 0'}}>Code quality indicators</h2><p style={small}>Bounded inspection of source files on the repository default branch. No code is executed.</p></div>
             {quality&&<span style={small}>{quality.scope.files_analyzed} of {quality.scope.files_available} eligible files analyzed</span>}
           </div>
           {qualityError?<p className="notice" role="alert">{qualityError}</p>:!quality?<p className="muted">Source analysis is loading…</p>:<>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:14,marginTop:16}}>
               <div style={{background:'#0b1422',border:'1px solid #31415c',borderRadius:12,padding:16}}>
                 <div style={small}>MAINTENANCE SIGNAL INDEX</div>
-                <div style={{font:'700 42px Space Grotesk',marginTop:8}}>{quality.maintenance_health.score===null?'—':quality.maintenance_health.score}<span style={{fontSize:16,color:'#9ba9bf'}}>{quality.maintenance_health.score===null?'':' / 100'}</span></div>
-                <div style={{font:'600 14px Space Grotesk',marginTop:4}}>{quality.maintenance_health.band}</div>
+                <div style={{font:'700 42px system-ui',marginTop:8}}>{quality.maintenance_health.score===null?'—':quality.maintenance_health.score}<span style={{fontSize:16,color:'#9ba9bf'}}>{quality.maintenance_health.score===null?'':' / 100'}</span></div>
+                <div style={{font:'600 14px system-ui',marginTop:4}}>{quality.maintenance_health.band}</div>
                 <p style={{...small,marginTop:10}}>A deterministic heuristic from the inspected source sample, not an industry-standard grade or security rating.</p>
               </div>
               <div style={{background:'#0b1422',border:'1px solid #24334b',borderRadius:12,padding:16}}>
-                <div style={{font:'600 15px Space Grotesk',marginBottom:10}}>Score breakdown</div>
+                <div style={{font:'600 15px system-ui',marginBottom:10}}>Score breakdown</div>
                 {quality.maintenance_health.factors.length===0?<p style={small}>Not enough source data to calculate the index.</p>:quality.maintenance_health.factors.map(factor=><div key={factor.key} style={{padding:'8px 0',borderTop:'1px solid #24334b'}}>
                   <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><strong style={{fontSize:13}}>{factor.label}</strong><span style={small}>−{factor.penalty} / {factor.weight} points</span></div>
                   <div style={small}>Observed: {factor.observed===null?'Not available':factor.observed} · Full penalty threshold: {factor.threshold}</div>
@@ -234,7 +234,7 @@ export default function Dashboard() {
             </div>
             <p style={{...small,marginTop:10}}>{quality.maintenance_health.method} Lower penalties indicate fewer measured maintenance signals. Factors without applicable data are excluded and remaining weights are normalized.</p>
             <div style={{marginTop:18}}>
-              <h3 style={{font:'600 17px Space Grotesk',margin:'0 0 10px'}}>Recommended maintenance actions</h3>
+              <h3 style={{font:'600 17px system-ui',margin:'0 0 10px'}}>Recommended maintenance actions</h3>
               {quality.maintenance_health.recommendations.length===0?<p style={small}>No follow-up actions were triggered by the measured indicators in this sample.</p>:quality.maintenance_health.recommendations.map(item=><article key={item.key} style={{padding:14,marginBottom:10,background:'#0b1422',border:'1px solid #24334b',borderRadius:10}}>
                 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
                   <strong style={{fontSize:14}}>{item.title}</strong>
@@ -253,10 +253,10 @@ export default function Dashboard() {
                 ['TODO / FIXME / XXX',quality.summary.todo_markers],
                 ['Avg. Python complexity',quality.summary.average_python_function_complexity],
                 ['Python parse errors',quality.summary.python_parse_errors],
-              ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px Space Grotesk',marginTop:8}}>{value===null?'—':value}</div></div>)}
+              ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px system-ui',marginTop:8}}>{value===null?'—':value}</div></div>)}
             </div>
             <section style={{marginTop:22}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Source-quality history</h3><div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><label style={small}>Period <select aria-label="Filter source-quality history by period" value={qualitySnapshotRange} onChange={event=>setQualitySnapshotRange(event.target.value as 'all'|'7'|'30'|'90')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label style={small}>Order <select aria-label="Sort source-quality history" value={qualitySnapshotSort} onChange={event=>setQualitySnapshotSort(event.target.value as 'newest'|'oldest')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label><button className="btn ghost" disabled={visibleQualitySnapshots.length===0} onClick={()=>downloadSnapshotCsv('source-quality', [['Captured at','Maintenance index','Maintenance band','Source lines','Functions','Long functions','TODO markers','Python average complexity'], ...visibleQualitySnapshots.map(item=>[item.captured_at,item.maintenance_health.score,item.maintenance_health.band,item.summary.total_lines,item.summary.functions,item.summary.long_functions,item.summary.todo_markers,item.summary.average_python_function_complexity])])}>Export filtered CSV</button></div></div>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h3 style={{font:'600 17px system-ui',margin:'0 0 6px'}}>Source-quality history</h3><div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><label style={small}>Period <select aria-label="Filter source-quality history by period" value={qualitySnapshotRange} onChange={event=>setQualitySnapshotRange(event.target.value as 'all'|'7'|'30'|'90')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label style={small}>Order <select aria-label="Sort source-quality history" value={qualitySnapshotSort} onChange={event=>setQualitySnapshotSort(event.target.value as 'newest'|'oldest')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label><button className="btn ghost" disabled={visibleQualitySnapshots.length===0} onClick={()=>downloadSnapshotCsv('source-quality', [['Captured at','Maintenance index','Maintenance band','Source lines','Functions','Long functions','TODO markers','Python average complexity'], ...visibleQualitySnapshots.map(item=>[item.captured_at,item.maintenance_health.score,item.maintenance_health.band,item.summary.total_lines,item.summary.functions,item.summary.long_functions,item.summary.todo_markers,item.summary.average_python_function_complexity])])}>Export filtered CSV</button></div></div>
               <p style={small}>Changes between the two most recent successful source inspections. Historical records begin after this feature is deployed; earlier analyses are not reconstructed.</p>
               {qualitySnapshotError?<p className="notice" role="alert">{qualitySnapshotError}</p>:<><p style={small}>Showing {visibleQualitySnapshots.length} of {qualitySnapshots.length} snapshots. CSV export follows the active period and sort order.</p>{visibleQualitySnapshots.length<2?<p style={small}>{visibleQualitySnapshots.length===0?'No source-quality snapshots fall within this period. Choose a wider period or refresh the analysis.':'One source-quality snapshot is visible. A second snapshot is needed to calculate changes.'}</p>:(()=>{
                 const latest=qualityComparisonSnapshots[0];
@@ -275,7 +275,7 @@ export default function Dashboard() {
                     const delta=valid?current-prior:null;
                     return <article key={String(label)} style={{background:'#0b1422',border:'1px solid #24334b',borderRadius:10,padding:12}}>
                       <div style={small}>{label}</div>
-                      <div style={{font:'600 20px Space Grotesk',marginTop:6}}>{current===null?'—':current}</div>
+                      <div style={{font:'600 20px system-ui',marginTop:6}}>{current===null?'—':current}</div>
                       <div style={{...small,marginTop:4}}>Change: {delta===null?'Not comparable':delta===0?'No change':delta>0?'+'+Number(delta.toFixed(2)):Number(delta.toFixed(2))}</div>
                     </article>;
                   })}
@@ -300,7 +300,7 @@ export default function Dashboard() {
             </>}
             </section>
             <section style={{marginTop:22}}>
-              <h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Language footprint</h3>
+              <h3 style={{font:'600 17px system-ui',margin:'0 0 6px'}}>Language footprint</h3>
               <p style={small}>Repository-wide totals grouped by detected source language in the inspected sample. Counts are descriptive, not quality rankings.</p>
               {quality.language_profiles.length===0?<p style={small}>No language-level source metrics are available.</p>:<div style={{overflowX:'auto',marginTop:10}}>
                 <table style={{width:'100%',borderCollapse:'collapse',minWidth:650,textAlign:'left'}}>
@@ -317,7 +317,7 @@ export default function Dashboard() {
                 </table>
               </div>}
             </section>
-            <h3 style={{font:'600 17px Space Grotesk',marginTop:24}}>Files needing a closer look</h3>
+            <h3 style={{font:'600 17px system-ui',marginTop:24}}>Files needing a closer look</h3>
             {quality.files.filter(file=>file.long_file||file.long_functions>0||file.todo_markers>0||file.parse_error).sort((a,b)=>((b.long_file?1:0)+(b.long_functions*2)+b.todo_markers)-((a.long_file?1:0)+(a.long_functions*2)+a.todo_markers)).slice(0,8).map(file=><div key={file.path} style={{padding:'10px 0',borderTop:'1px solid #24334b',display:'flex',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}><code>{file.path}</code><span style={small}>{file.lines} lines · {file.functions} functions · avg {file.average_function_lines} / max {file.max_function_lines} lines per function{file.language==='py'&&file.average_function_complexity!==null?` · avg complexity ${file.average_function_complexity} / max ${file.max_function_complexity}`:''} · {file.long_functions} long functions · {file.todo_markers} TODOs{file.parse_error?' · parse error':''}</span></div>)}
             {quality.scope.truncated&&<p style={{color:'#ffbd69',fontSize:13}}>Analysis limit reached: only the first {quality.scope.file_limit} eligible files were inspected.</p>}
             <p style={{...small,marginTop:14}}>Python complexity uses AST decision-point counts. JavaScript/TypeScript function lengths are approximate. These indicators are not a security audit, full linter, or definitive maintainability score.</p>
