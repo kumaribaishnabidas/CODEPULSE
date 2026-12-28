@@ -123,7 +123,7 @@ def test_successful_source_analysis_persists_snapshot(monkeypatch):
                         "sha": "blob-sha",
                     }]}
                 return {"content": base64.b64encode(
-                    b"def sample(value):\\n    if value:\\n        return True\\n    return False\\n"
+                    b"def sample(value):\n    if value:\n        return True\n    return False\n"
                 ).decode("ascii")}
 
             monkeypatch.setattr("app.code_quality._github_get", fake_github_get)
