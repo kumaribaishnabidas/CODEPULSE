@@ -230,6 +230,7 @@ def analyze_source(path: str, source: str) -> dict:
         "functions": 0,
         "long_functions": 0,
         "max_function_lines": 0,
+        "average_function_lines": 0,
         "average_function_complexity": None,
         "max_function_complexity": None,
         "parse_error": None,
