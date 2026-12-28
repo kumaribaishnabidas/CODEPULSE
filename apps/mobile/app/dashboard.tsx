@@ -29,6 +29,11 @@ type Insights = {
   };
   recent_commits: Array<{ sha: string; message: string; author: string }>;
 };
+type Contributions = {
+  contributors: Array<{ login: string | null; display_name: string; commits: number; authored_pull_requests: number; reviews_given: number }>;
+  collaboration: { average_first_review_hours: number | null; average_merge_hours: number | null; pull_requests_in_sample: number };
+  scope: { commit_sample_capped: boolean; reviews_sampled: boolean };
+};
 type Quality = {
   scope: { files_analyzed: number; files_available: number; truncated: boolean };
   summary: {
@@ -45,7 +50,7 @@ export default function Dashboard() {
   const [repos, setRepos] = useState<Repo[]>([]);
   const [selected, setSelected] = useState('');
   const [insights, setInsights] = useState<Insights | null>(null);
-  const [quality, setQuality] = useState<Quality | null>(null);
+  const [quality, setQuality] = useState<Quality | null>(null);\n  const [contributions, setContributions] = useState<Contributions | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -176,6 +181,34 @@ export default function Dashboard() {
               <Metric label="Open issues" value={insights.metrics.open_issues} />
             </View>
           ) : null}
+
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Contributions & collaboration · 90 days</Text>
+            {contributions ? (
+              <>
+                <View style={styles.qualityRow}>
+                  <Text style={styles.muted}>Average first review</Text>
+                  <Text style={styles.value}>{contributions.collaboration.average_first_review_hours === null ? 'N/A' : `${contributions.collaboration.average_first_review_hours.toFixed(1)} h`}</Text>
+                </View>
+                <View style={styles.qualityRow}>
+                  <Text style={styles.muted}>Average merge time</Text>
+                  <Text style={styles.value}>{contributions.collaboration.average_merge_hours === null ? 'N/A' : `${contributions.collaboration.average_merge_hours.toFixed(1)} h`}</Text>
+                </View>
+                <Text style={[styles.muted, { marginTop: 10 }]}>Contributor activity</Text>
+                {contributions.contributors.slice(0, 8).map((person) => (
+                  <View key={person.login || person.display_name} style={styles.qualityRow}>
+                    <Text style={styles.muted}>{person.display_name}</Text>
+                    <Text style={styles.value}>{person.commits} commits · {person.authored_pull_requests} PRs · {person.reviews_given} reviews</Text>
+                  </View>
+                ))}
+                {contributions.scope.commit_sample_capped || contributions.scope.reviews_sampled ? (
+                  <Text style={styles.warning}>Sampling limits apply; see the web dashboard for methodology details.</Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.copy}>Contribution analytics are unavailable right now. Refresh the repository to try again.</Text>
+            )}
+          </View>
 
           <View style={styles.panel}>
             <Text style={styles.panelTitle}>Code quality indicators</Text>
