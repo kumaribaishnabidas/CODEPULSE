@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-const API = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+import { authenticatedFetch } from '../lib-api';
 type QueueItem = {
   number: number;
   title: string;
@@ -49,11 +48,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
       setError('');
       setData(null);
       try {
-        const token = sessionStorage.getItem('cp_access');
-        if (!token) throw new Error('Sign in to view the repository work queue.');
-        const response = await fetch(`${API}/repositories/${repositoryId}/work-queue`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await authenticatedFetch(`/repositories/${repositoryId}/work-queue`);
         const result = await response.json();
         if (!response.ok) throw new Error(result.detail || 'The repository work queue is unavailable.');
         if (active) setData(result);
