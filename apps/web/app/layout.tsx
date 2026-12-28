@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     description,
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'CODEPULSE | Developer Intelligence Platform',
     description,
   },
