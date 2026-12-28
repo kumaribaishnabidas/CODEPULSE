@@ -62,6 +62,8 @@ export default function Dashboard() {
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({refresh_token:refreshToken}),
       });
+    }catch{
+      // Local sign-out still completes if the API is unavailable.
     }finally{
       sessionStorage.clear();
       window.location.href='/login';
