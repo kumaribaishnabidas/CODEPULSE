@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../lib-api';
 import { countUniqueWorkItems, filterWorkQueueGroups, summarizeUniqueWorkItems } from '../lib/work-queue-filter.mjs';
+import { serializeCsv } from '../lib/snapshot-csv.mjs';
 
 type QueueItem = {
   number: number;
@@ -38,6 +39,30 @@ const selectStyle: React.CSSProperties = {
   background: '#0b1422', color: '#edf2ff', border: '1px solid #31415c',
   borderRadius: 9, padding: '10px 12px', minWidth: 170,
 };
+
+function downloadWorkQueueCsv(groups: QueueGroup[]) {
+  const rows: unknown[][] = [
+    ['Queue', 'Issue / PR number', 'Title', 'Author', 'Assignees', 'Labels', 'Days since update', 'Requested reviewers', 'GitHub URL'],
+    ...groups.flatMap(group => group.items.map(item => [
+      group.title,
+      item.number,
+      item.title,
+      item.author,
+      item.assignees.join('; '),
+      item.labels.join('; '),
+      item.days_since_update,
+      item.requested_reviewers?.join('; ') ?? '',
+      item.url,
+    ])),
+  ];
+  const blob = new Blob([serializeCsv(rows)], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'codepulse-repository-attention-queue.csv';
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function WorkQueuePanel({ repositoryId }: { repositoryId: string }) {
   const [data, setData] = useState<WorkQueue | null>(null);
@@ -109,6 +134,9 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
             </div>)}
           </div>
           <p style={{ ...muted, margin: '10px 0 0' }}>{uniqueFlaggedCount} distinct items across all queues; items appearing in multiple queues are counted once within their type.</p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+            <button className="btn ghost" disabled={groups.every(group => group.items.length === 0)} onClick={() => downloadWorkQueueCsv(groups)}>Export attention queue CSV</button>
+          </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 20 }}>
             <label style={{ flex: '1 1 240px' }}>
               <span className="sr-only">Search queue items</span>
