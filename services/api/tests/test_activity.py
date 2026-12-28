@@ -62,3 +62,17 @@ def test_github_list_payload_must_be_an_array():
     with pytest.raises(HTTPException) as error:
         _validated_list({"items": []}, "commit")
     assert error.value.status_code == 502
+
+
+def test_timeline_skips_records_with_malformed_nested_github_objects():
+    events = build_activity_timeline(
+        [
+            {"sha": "bad-commit", "commit": "not-an-object"},
+            {"sha": "bad-author", "commit": {"author": "not-an-object"}},
+        ],
+        [{"number": 9, "title": "Issue", "created_at": "2026-12-20T10:00:00Z", "user": "not-an-object"}],
+        [],
+    )
+
+    assert len(events) == 1
+    assert events[0]["actor"] == "Unknown contributor"
