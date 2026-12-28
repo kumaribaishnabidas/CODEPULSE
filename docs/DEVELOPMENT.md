@@ -21,7 +21,7 @@ Run `npm install && npx expo start` from `apps/mobile`. On a physical device, se
 
 ## Current scope
 
-Implemented foundation: account registration/login, JWT session endpoints, GitHub OAuth connection, encrypted credential storage, and public repository metadata synchronization. Repository commit/PR/issue analytics and code-quality analysis are not yet implemented. Do not display fabricated metrics.
+Implemented foundation: account registration/login, JWT session endpoints, GitHub OAuth connection, encrypted credential storage, and public repository metadata synchronization. Live repository insights are now available for imported repositories. The dashboard requests commit counts for the previous 30 days, open and recently merged pull-request counts, open issue counts, and the latest five commits, pull requests, and issues directly from GitHub. These are repository activity indicators, not code-quality scores or individual productivity ratings. No sample metrics are displayed.
 
 ## GitHub integration
 
@@ -38,6 +38,12 @@ Authenticated endpoints:
 - `GET /api/v1/integrations/github/status` — reports connection status.
 - `POST /api/v1/integrations/github/repositories/sync` — imports the connected account's public repositories.
 - `GET /api/v1/integrations/github/repositories` — lists repositories imported for the current CODEPULSE user.
+- `GET /api/v1/repositories/{repository_id}/insights` — returns live commit, pull-request, issue counts and recent activity for a repository owned by the authenticated user.
 - `DELETE /api/v1/integrations/github/disconnect` — removes the connection and imported repository records.
 
 Apply schema changes with `alembic upgrade head` from `services/api`. Never expose the GitHub token to the browser or mobile client.
+
+
+## Repository insights
+
+The insights endpoint uses GitHub's commit search, issue search, commits, pulls, and issues APIs. It does not persist activity snapshots; each request fetches current data from GitHub. Counts cover the 30-day period where indicated, while recent activity lists are capped at five items. GitHub API failures and rate limits are surfaced as API errors rather than replaced with sample values.
