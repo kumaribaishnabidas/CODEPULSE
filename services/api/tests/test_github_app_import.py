@@ -1,6 +1,10 @@
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 from fastapi import HTTPException
 
 from app.github_integration import (
@@ -9,6 +13,8 @@ from app.github_integration import (
     headers,
     repository_access_token,
 )
+from app.database import Base
+from app.models import Repository, User
 
 
 def test_selected_public_repositories_returns_requested_order():
@@ -160,3 +166,43 @@ def test_installation_repository_discovery_stops_on_short_page(monkeypatch):
 
     assert len(repositories) == 1
     assert clients[0].pages == [1]
+
+
+
+def test_repository_identity_is_unique_per_user():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    try:
+        with Session(engine) as db:
+            user = User(
+                id="repository-unique-user",
+                email="repository-unique@example.com",
+                full_name="Repository Test",
+                password_hash="not-used",
+            )
+            db.add(user)
+            db.commit()
+            fields = {
+                "user_id": user.id,
+                "github_repo_id": "12345",
+                "name": "demo",
+                "full_name": "owner/demo",
+                "html_url": "https://github.com/owner/demo",
+                "default_branch": "main",
+            }
+            db.add(Repository(**fields))
+            db.commit()
+
+            db.add(Repository(**fields))
+            with pytest.raises(IntegrityError):
+                db.commit()
+            db.rollback()
+
+            assert db.query(Repository).filter_by(user_id=user.id).count() == 1
+    finally:
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
