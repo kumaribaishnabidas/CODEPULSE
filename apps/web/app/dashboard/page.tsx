@@ -7,6 +7,7 @@ type Repo = {id:string;full_name:string;html_url:string;language:string|null;sta
 type Activity = {sha:string;message:string;author:string;url:string;date:string};
 type WorkItem = {number:number;title:string;state:string;author:string;url:string;updated_at:string};
 type Insights = {repository:Repo;period:{days:number;since:string};metrics:{commits_last_30_days:number;open_pull_requests:number;merged_pull_requests_last_30_days:number;open_issues:number};recent_commits:Activity[];recent_pull_requests:WorkItem[];recent_issues:WorkItem[];generated_at:string};
+type Quality = {repository:string;branch:string;generated_at:string;scope:{files_analyzed:number;files_available:number;file_limit:number;truncated:boolean};summary:{total_lines:number;long_files:number;todo_markers:number;long_functions:number;python_parse_errors:number;average_python_function_complexity:number;max_python_function_complexity:number};languages:Record<string,number>;files:Array<{path:string;language:string;lines:number;todo_markers:number;long_file:boolean;functions:number;long_functions:number;max_function_lines:number;average_function_complexity:number|null;max_function_complexity:number|null;parse_error:string|null}>;methodology:{limitations:string[]}};
 const panel:CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
 const small:React.CSSProperties={color:'#9ba9bf',fontSize:13};
 function date(value:string){return new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
@@ -14,7 +15,7 @@ export default function Dashboard() {
   const [user,setUser]=useState<{full_name:string;email:string}|null>(null);
   const [repos,setRepos]=useState<Repo[]>([]);
   const [selected,setSelected]=useState('');
-  const [insights,setInsights]=useState<Insights|null>(null);
+  const [insights,setInsights]=useState<Insights|null>(null);\n  const [quality,setQuality]=useState<Quality|null>(null);\n  const [qualityError,setQualityError]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
@@ -66,7 +67,29 @@ export default function Dashboard() {
           <article className="panel"><h3 style={{font:'600 18px Space Grotesk',marginTop:0}}>Pull requests</h3>{insights.recent_pull_requests.length?insights.recent_pull_requests.map(p=><div key={p.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={p.url} target="_blank" rel="noreferrer"><strong>#{p.number} {p.title}</strong></a><div style={small}>{p.state} · {p.author||'Unknown'} · {date(p.updated_at)}</div></div>):<p style={small}>No pull requests returned by GitHub.</p>}</article>
           <article className="panel"><h3 style={{font:'600 18px Space Grotesk',marginTop:0}}>Open issues</h3>{insights.recent_issues.length?insights.recent_issues.map(i=><div key={i.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={i.url} target="_blank" rel="noreferrer"><strong>#{i.number} {i.title}</strong></a><div style={small}>{i.author||'Unknown'} · {date(i.updated_at)}</div></div>):<p style={small}>No open issues returned by GitHub.</p>}</article>
         </section>
-        <p style={{...small,marginTop:18}}>Metrics are queried live from GitHub. Commit, pull-request and issue counts reflect GitHub search results for the selected repository; recent activity lists are limited to the latest five records. CODEPULSE does not infer code quality or individual productivity from these counts.</p>
+        <section className="panel" style={{marginTop:18}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap'}}>
+            <div><div className="eyebrow">STATIC SOURCE INSPECTION</div><h2 style={{font:'600 22px Space Grotesk',margin:'8px 0'}}>Code quality indicators</h2><p style={small}>Bounded inspection of source files on the repository default branch. No code is executed.</p></div>
+            {quality&&<span style={small}>{quality.scope.files_analyzed} of {quality.scope.files_available} eligible files analyzed</span>}
+          </div>
+          {qualityError?<p className="notice" role="alert">{qualityError}</p>:!quality?<p className="muted">Source analysis is loading…</p>:<>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:12,marginTop:16}}>
+              {[
+                ['Source lines',quality.summary.total_lines],
+                ['Long files · over 500 lines',quality.summary.long_files],
+                ['Long functions · over 50 lines',quality.summary.long_functions],
+                ['TODO / FIXME / XXX',quality.summary.todo_markers],
+                ['Avg. Python complexity',quality.summary.average_python_function_complexity],
+                ['Python parse errors',quality.summary.python_parse_errors],
+              ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px Space Grotesk',marginTop:8}}>{value}</div></div>)}
+            </div>
+            <h3 style={{font:'600 17px Space Grotesk',marginTop:24}}>Files needing a closer look</h3>
+            {quality.files.filter(file=>file.long_file||file.long_functions>0||file.todo_markers>0||file.parse_error).sort((a,b)=>((b.long_file?1:0)+(b.long_functions*2)+b.todo_markers)-((a.long_file?1:0)+(a.long_functions*2)+a.todo_markers)).slice(0,8).map(file=><div key={file.path} style={{padding:'10px 0',borderTop:'1px solid #24334b',display:'flex',justifyContent:'space-between',gap:14,flexWrap:'wrap'}}><code>{file.path}</code><span style={small}>{file.lines} lines · {file.long_functions} long functions · {file.todo_markers} TODOs{file.parse_error?' · parse error':''}</span></div>)}
+            {quality.scope.truncated&&<p style={{color:'#ffbd69',fontSize:13}}>Analysis limit reached: only the first {quality.scope.file_limit} eligible files were inspected.</p>}
+            <p style={{...small,marginTop:14}}>Python complexity uses AST decision-point counts. JavaScript/TypeScript function lengths are approximate. These indicators are not a security audit, full linter, or definitive maintainability score.</p>
+          </>}
+        </section>
+        <p style={{...small,marginTop:18}}>Repository activity is fetched live from GitHub. CODEPULSE does not infer individual developer productivity from commit counts.</p>
       </>}
     </>}
   </main>;
