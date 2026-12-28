@@ -15,7 +15,22 @@ type ActivityEvent = {
   occurred_at: string;
   url: string | null;
   source: 'GitHub' | 'CODEPULSE';
-  details?: { maintenance_signal_index?: number | null; files_analyzed?: number | null; total_lines?: number | null };
+  details?: {
+    maintenance_signal_index?: number | null;
+    files_analyzed?: number | null;
+    total_lines?: number | null;
+    sha?: string;
+    message?: string;
+    author?: string | null;
+    commit_date?: string;
+    number?: number;
+    state?: 'open' | 'closed' | null;
+    creator?: string;
+    created_at?: string;
+    closed_at?: string | null;
+    merged_at?: string | null;
+    title?: string;
+  };
 };
 type ActivityResponse = {
   repository: string;
@@ -64,6 +79,7 @@ export default function ActivityTimelinePage() {
   const [selected, setSelected] = useState('');
   const [activity, setActivity] = useState<ActivityResponse | null>(null);
   const [filter, setFilter] = useState('all');
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [loadingRepos, setLoadingRepos] = useState(true);
   const [loadingActivity, setLoadingActivity] = useState(false);
   const [error, setError] = useState('');
@@ -111,10 +127,12 @@ export default function ActivityTimelinePage() {
     if (!activity) return [];
     return filter === 'all' ? activity.events : activity.events.filter(event => event.type === filter);
   }, [activity, filter]);
+  const selectedEvent = filteredEvents.find(event => event.id === selectedEventId) ?? null;
 
   const onRepositoryChange = (id: string) => {
     setSelected(id);
     setActivity(null);
+    setSelectedEventId(null);
     void loadActivity(id);
   };
 
@@ -176,9 +194,13 @@ export default function ActivityTimelinePage() {
                   <span className={'activity-event-symbol activity-' + event.type} aria-hidden="true">{typeSymbols[event.type]}</span>
                   <div className="activity-event-content">
                     <div className="activity-event-meta"><span>{typeLabels[event.type]} · {actionLabels[event.action]}</span><time dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time></div>
-                    <h3>{event.url ? <a href={event.url} target="_blank" rel="noreferrer">{event.title}</a> : event.title}</h3>
+                    <h3>
+                      <button type="button" className="activity-event-select" aria-pressed={selectedEventId === event.id}
+                        onClick={() => setSelectedEventId(current => current === event.id ? null : event.id)}>{event.title}</button>
+                      {event.url && <a className="activity-source-link" href={event.url} target="_blank" rel="noreferrer">Open on GitHub</a>}
+                    </h3>
                     <p>{event.source === 'CODEPULSE' ? 'Captured by CODEPULSE' : 'By ' + event.actor}</p>
-                    {event.details && <div className="activity-snapshot-details">
+                    {event.details && event.type === 'analysis_snapshot' && <div className="activity-snapshot-details">
                       <span>Maintenance signal index: {event.details.maintenance_signal_index ?? 'Not available'}</span>
                       {event.details.files_analyzed !== null && event.details.files_analyzed !== undefined && <span>Files analyzed: {event.details.files_analyzed}</span>}
                       {event.details.total_lines !== null && event.details.total_lines !== undefined && <span>Lines: {event.details.total_lines.toLocaleString()}</span>}
@@ -187,6 +209,32 @@ export default function ActivityTimelinePage() {
                 </li>)}
               </ol>
             )}
+            {selectedEvent && <aside className="activity-detail-panel" aria-label="Selected event details">
+              <div className="activity-detail-heading">
+                <div><p className="eyebrow">EVENT DETAILS</p><h3>{selectedEvent.title}</h3></div>
+                <button className="btn ghost" type="button" onClick={() => setSelectedEventId(null)}>Close</button>
+              </div>
+              <dl className="activity-detail-grid">
+                <div><dt>Type</dt><dd>{typeLabels[selectedEvent.type]}</dd></div>
+                <div><dt>Action</dt><dd>{actionLabels[selectedEvent.action]}</dd></div>
+                <div><dt>Recorded</dt><dd>{formatDate(selectedEvent.occurred_at)}</dd></div>
+                <div><dt>Actor</dt><dd>{selectedEvent.actor}</dd></div>
+                {selectedEvent.details?.sha && <div><dt>Commit SHA</dt><dd><code>{selectedEvent.details.sha}</code></dd></div>}
+                {selectedEvent.details?.number !== undefined && <div><dt>GitHub number</dt><dd>#{selectedEvent.details.number}</dd></div>}
+                {selectedEvent.details?.state && <div><dt>Current state</dt><dd>{selectedEvent.details.state}</dd></div>}
+                {selectedEvent.details?.creator && <div><dt>Opened by</dt><dd>{selectedEvent.details.creator}</dd></div>}
+                {selectedEvent.details?.created_at && <div><dt>Opened</dt><dd>{formatDate(selectedEvent.details.created_at)}</dd></div>}
+                {selectedEvent.details?.closed_at && <div><dt>Closed</dt><dd>{formatDate(selectedEvent.details.closed_at)}</dd></div>}
+                {selectedEvent.details?.merged_at && <div><dt>Merged</dt><dd>{formatDate(selectedEvent.details.merged_at)}</dd></div>}
+                {selectedEvent.details?.commit_date && <div><dt>Commit date</dt><dd>{formatDate(selectedEvent.details.commit_date)}</dd></div>}
+                {selectedEvent.details?.author && <div><dt>Commit author</dt><dd>{selectedEvent.details.author}</dd></div>}
+                {selectedEvent.details?.maintenance_signal_index !== undefined && <div><dt>Maintenance signal index</dt><dd>{selectedEvent.details.maintenance_signal_index ?? 'Not available'}</dd></div>}
+                {selectedEvent.details?.files_analyzed !== undefined && <div><dt>Files analyzed</dt><dd>{selectedEvent.details.files_analyzed ?? 'Not available'}</dd></div>}
+                {selectedEvent.details?.total_lines !== undefined && <div><dt>Total lines</dt><dd>{selectedEvent.details.total_lines?.toLocaleString() ?? 'Not available'}</dd></div>}
+              </dl>
+              {selectedEvent.details?.message && <div className="activity-detail-message"><h4>Commit message</h4><p>{selectedEvent.details.message}</p></div>}
+              {selectedEvent.url && <a className="text-link" href={selectedEvent.url} target="_blank" rel="noreferrer">View original GitHub record</a>}
+            </aside>}
           </section>
 
           <details className="activity-methodology" style={{ ...panel, marginTop: 18 }}>
