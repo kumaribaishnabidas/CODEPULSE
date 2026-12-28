@@ -54,7 +54,19 @@ export default function Dashboard() {
     })();
     return()=>{active=false;};
   },[api,loadInsights]);
-  function signOut(){sessionStorage.clear();window.location.href='/login';}
+  async function signOut(){
+    const refreshToken=sessionStorage.getItem('cp_refresh');
+    try{
+      if(refreshToken) await authenticatedFetch('/auth/logout',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({refresh_token:refreshToken}),
+      });
+    }finally{
+      sessionStorage.clear();
+      window.location.href='/login';
+    }
+  }
   return <main className="shell">
     <nav className="nav"><a className="brand" href="/">CODE<span>PULSE</span></a><div style={{display:'flex',gap:10,alignItems:'center'}}><a className="btn ghost" href="/settings/integrations">Integrations</a><button className="btn ghost" onClick={signOut}>Sign out</button></div></nav>
     <section style={{padding:'58px 0 28px'}}><div className="eyebrow">DEVELOPER INTELLIGENCE</div><h1 style={{font:'700 42px Space Grotesk',letterSpacing:-1.5,margin:'12px 0'}}>{user? `Welcome back, ${user.full_name}`:'Your workspace'}</h1><p className="muted">Repository activity and engineering signals from your connected GitHub account.</p></section>
