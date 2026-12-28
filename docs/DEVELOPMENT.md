@@ -165,3 +165,9 @@ The API settings model validates deployment-sensitive configuration at startup. 
 GitHub OAuth client ID and secret must be supplied together. When OAuth is enabled, `TOKEN_ENCRYPTION_KEY` is required and must be a valid Fernet key because OAuth access tokens are encrypted at rest. A configured GitHub callback URL must use HTTPS in production. OAuth remains optional when the application is not using the personal GitHub OAuth flow.
 
 Development defaults remain available for local setup. They are not suitable for production. Set production environment variables through the deployment provider's secret manager, not source control. Configuration validation does not replace HTTPS termination, database backups, rate limiting, or deployment-level secret rotation.
+
+## Authentication endpoint rate limits
+
+The API applies a sliding-window, per-process rate limit to credential endpoints: login permits 10 requests per client IP per 15 minutes, and registration permits 5 requests per client IP per hour. Excess requests receive HTTP 429 with a `Retry-After` header. The limiter uses a thread lock and bounded in-memory state; it does not trust caller-supplied forwarding headers.
+
+**Deployment limitation:** this limiter is process-local. Multiple API workers or replicas have independent counters, and clients behind a reverse proxy may share the proxy's observed source IP. It is a useful application-level baseline, not a distributed production abuse-control system. Before scaling or exposing the API broadly, configure trusted proxy handling and enforce shared rate limits at the ingress/API gateway or use a shared atomic store such as Redis. Do not blindly trust `X-Forwarded-For` from arbitrary clients.
