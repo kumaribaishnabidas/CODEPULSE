@@ -1,0 +1,39 @@
+name: Build demo video
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/create_demo_video.py"
+      - ".github/workflows/demo-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install video dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip pillow
+      - name: Render CODEPULSE walkthrough
+        run: python scripts/create_demo_video.py
+      - name: Upload MP4 and thumbnail
+        uses: actions/upload-artifact@v4
+        with:
+          name: CODEPULSE-demo-video
+          path: |
+            dist/CODEPULSE-demo-video.mp4
+            dist/CODEPULSE-demo-thumbnail.png
+          if-no-files-found: error
+          retention-days: 30
