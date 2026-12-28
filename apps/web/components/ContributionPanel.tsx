@@ -104,7 +104,6 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
     async function load() {
       setLoading(true);
       setError('');
-      setData(null);
       try {
         const response = await authenticatedFetch(`/repositories/${repositoryId}/contributions`);
         const result = await response.json();
@@ -136,9 +135,10 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
           </button>
         </div>
       </div>
-      {loading ? <p className="muted" role="status" aria-live="polite">Loading contribution data from GitHub…</p> :
-        error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)} disabled={loading}>Retry contributions</button></div> :
-        data ? <>
+      {loading && !data && <p className="muted" role="status" aria-live="polite">Loading contribution data from GitHub…</p>}
+      {loading && data && <p className="muted" role="status" aria-live="polite">Refreshing contribution data… Your previous results remain available.</p>}
+      {error && <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{data ? `Refresh failed: ${error} Previous results are still shown.` : error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)} disabled={loading}>Retry contributions</button></div>}
+      {data ? <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12, marginTop: 16 }}>
             <div style={{ background: '#0b1422', borderRadius: 12, padding: 14 }}>
               <div style={muted}>Average first review</div>
