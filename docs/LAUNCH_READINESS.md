@@ -61,7 +61,7 @@ Status reflects the source repository at the time this document was written. A s
 | 3 | Clear primary CTA | Landing page provides Create workspace / Get started actions. Verify destination and registration flow on production. |
 | 4 | FAQ | Landing page includes product-scope, GitHub access, source analysis, refresh, and private-repository answers. Keep answers aligned with implementation. |
 | 5 | robots.txt | Generated from `app/robots.ts`; excludes account and workspace routes and references the sitemap. Verify deployed output. |
-| 6 | sitemap.xml | Generated from `app/sitemap.ts`; lists the public home and legal routes. Set `NEXT_PUBLIC_SITE_URL` to the canonical production origin. |
+| 6 | sitemap.xml | Generated from `app/sitemap.ts`; currently lists only the public home because legal routes remain unreviewed drafts and are marked noindex. Add reviewed legal URLs after publication. Set `NEXT_PUBLIC_SITE_URL` to the canonical production origin. |
 | 7 | Custom 404 | `app/not-found.tsx` exists. Test unknown paths on the deployed site and verify navigation links. |
 | 8 | Image alternative text | The landing preview is a CSS-built illustration, not a content image. Audit every future image, chart, and icon for useful alternative text or decorative hiding. |
 | 9 | Analytics | No analytics provider is configured in the inspected web package. Add only after selecting a privacy-respecting provider, defining events/retention, and reviewing consent requirements. |
