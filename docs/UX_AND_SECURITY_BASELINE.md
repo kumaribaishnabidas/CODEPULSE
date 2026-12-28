@@ -13,30 +13,38 @@ This document translates the supplied SaaS UX and security references into a pra
 
 ## UX pattern adoption
 
-| Pattern | CODEPULSE application | Adoption rule |
-|---|---|---|
-| Optimistic updates | Future repository labels, saved filters, and preferences | Use only for reversible mutations; rollback on API failure. Do not optimistically claim imports succeeded. |
-| Skeleton loaders | Initial dashboard workspace load | Accessible loading skeleton with responsive metric/list placeholders and reduced-motion support. |
-| Command palette | Global quick navigation | Available with the visible Quick navigation control and Ctrl/Cmd+K. |
-| Persistent navigation | Dashboard and integration settings | Shared responsive workspace sidebar keeps primary destinations reachable. |
-| Loading and empty states | Workspace, repository list, activity, quality panels | Explain what is loading or why there is no data, with a useful next action. |
-| Autosave | Future editable preferences and saved views | Debounce writes, show saved/saving/error state, and never autosave credentials. |
-| Debouncing | Future repository and issue search | Debounce network requests; cancel or ignore stale responses. |
-| Throttling | Future live refresh and telemetry | Bound request frequency and expose the last successful refresh time. |
-| Smart validation | Registration, login, repository import | Validate on the server regardless of client-side checks; preserve entered non-secret fields on recoverable errors. |
-| Bulk actions | GitHub App repository import | Select individual or filtered visible rows, show selection count, and enforce the 100-item import cap. |
-| Reusable tables | GitHub App repository picker and imported repository list | Shared repository table supports local filtering, sortable name/stars/forks, optional selection, and empty states. Pagination is deferred until the API exposes paginated repository results. |
-| Advanced filtering | Future work queue | Filters must map to supported API query parameters and be reflected in the URL when shareable. |
-| Keyboard shortcuts | Command palette | Keep shortcuts discoverable and avoid hijacking typing in form fields. |
-| Tier indicators | Not currently applicable | Do not display plan badges until real entitlement and billing data exist. |
-| Onboarding capture | Workspace setup | Ask only for information needed to connect a repository; avoid fake setup steps. |
-| Referral pages | Not currently applicable | Defer until a real referral program and attribution backend exist. |
-| Custom 404 | Application routing | Provide a branded not-found page with safe links to Home and Dashboard. |
-| Mobile layout | Web and Expo clients | Test narrow widths, touch targets, overflow, and navigation on real devices. |
-| Destructive-action protection | Disconnect and future delete actions | Explain impact, require confirmation, and distinguish local sign-out from remote disconnect. |
-| Graceful error recovery | Dashboard insights, contribution analytics, repository work queue, and imports | Preserve already-loaded dashboard results on refresh failures; expose retry actions for insights, contribution analytics, and work queue. Never claim an import succeeded before the API confirms it. |
-| Repository activity search | Dashboard recent activity | Filter visible commit, pull-request and issue entries by message/title, author, state, SHA or number; memoize each filtered list and clear the filter without another API request. Node's built-in test runner covers filter behavior. |
-| Authenticated profile | `/profile` and workspace navigation | Display-name edits persist through authenticated `PATCH /auth/me`; email remains read-only pending verification. |
+The status below reflects the current implementation. Deferred patterns are intentionally excluded when CODEPULSE has no real entitlement, referral, or preference workflow to support them.
+
+| # | Pattern | Current implementation and decision |
+|---:|---|---|
+| 1 | Optimistic UI updates | **Deferred by design.** Current important mutations (profile update, repository import, GitHub disconnect) wait for server confirmation. Do not show success before the API confirms it. Add optimistic behavior only for reversible, low-risk actions with rollback. |
+| 2 | Skeleton loaders | **Implemented.** The initial dashboard uses responsive skeleton placeholders with reduced-motion support. The work queue also uses a loading skeleton and retains prior results during retry. |
+| 3 | Command palette | **Implemented.** Global Ctrl/Cmd+K quick navigation, searchable destinations, arrow-key selection, Enter to navigate, and Escape to close. |
+| 4 | Persistent sidebar navigation | **Implemented.** Dashboard, integrations, and profile share a responsive workspace sidebar; it becomes a compact mobile navigation bar. |
+| 5 | Loading and empty states | **Implemented across core views.** Workspace, repository, activity, source-quality, history, and queue views explain loading, empty, partial, and error states. Keep copy actionable and distinguish no data from failed requests. |
+| 6 | Autosave functions | **Not applicable to current editable data.** Profile changes use an explicit Save action. Do not add autosave until a user-owned preference or draft workflow exists; if added, debounce writes and expose saving/saved/error states. |
+| 7 | Debouncing | **Implemented for repository-table search.** Dashboard and work-queue search are local, memoized filters and do not issue network requests on each keystroke. Debounce only future network-backed search. |
+| 8 | Throttling | **Partial.** Login and registration use process-local sliding-window rate limits. Dashboard refresh is user-triggered; no live telemetry polling exists. Shared distributed limiting remains a production deployment requirement. |
+| 9 | Smart form validation | **Implemented at API and UI boundaries.** Registration, login, profile updates, and repository imports validate inputs; API validation remains authoritative and recoverable fields are preserved where appropriate. |
+| 10 | Bulk actions on lists | **Implemented for GitHub App imports.** Users can select repositories, see selection counts, and import up to the enforced 100-item limit. |
+| 11 | Reusable data tables | **Implemented.** Repository lists use a shared searchable, sortable, selectable table with accessible selection state and empty results. Server pagination awaits a paginated API. |
+| 12 | Advanced data filtering | **Implemented locally for available data.** Snapshot history supports period and order filters; work queues support category and text filters; activity lists support field search. Filters operate on the fetched sample and must not imply complete server-side coverage. |
+| 13 | Keyboard shortcuts | **Implemented for navigation.** Ctrl/Cmd+K opens the command palette; arrow keys, Enter, and Escape operate it. Avoid intercepting keystrokes while users type in unrelated controls. |
+| 14 | Tier-based UI indicators | **Not applicable.** There are no billing plans or entitlement records. Do not invent plan badges or gated features. |
+| 15 | Onboarding data capture | **Lightweight workflow implemented.** Empty workspace state directs users to connect GitHub and import repositories. Avoid multi-step onboarding that collects information the product does not need. |
+| 16 | Referral and affiliate pages | **Not applicable.** No referral program, attribution model, or reward backend exists. Do not publish a placeholder referral page. |
+| 17 | Custom 404 page | **Implemented.** Branded not-found page links safely to Home and Dashboard. Verify behavior on the deployed host. |
+| 18 | Mobile-optimized SaaS layouts | **Responsive implementation exists.** Workspace navigation, repository tables, dashboard panels, and landing page adapt to narrow screens. Real-device and mobile-browser verification remains a release task. |
+| 19 | Destructive-action protection | **Implemented for GitHub disconnect.** The UI explains the effect and requires confirmation. Keep sign-out distinct from remote integration disconnect; add confirmation to future irreversible actions. |
+| 20 | Graceful error recovery | **Implemented in core data flows.** Dashboard insights, contribution analytics, queue, profile, and integration views expose retry paths. Refresh failures should retain the last successful data and clearly mark it as stale. |
+
+### Additional interaction details
+
+- Repository activity search filters commit messages, pull-request and issue titles, authors, state, SHA, and number without another API request.
+- Work-queue filters are local to the bounded API sample. The UI reports sampling limits and overlapping queue membership.
+- Snapshot exports follow the active period and sort filters. CSV serialization protects spreadsheet consumers from formula-like values.
+- Profile edits remain explicit-save operations so users control when account changes are submitted.
+- Do not add fake pricing, tier indicators, referral programs, testimonial content, or optimistic success states without the corresponding product and backend capabilities.
 
 ## Security review checklist
 
