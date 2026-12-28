@@ -257,6 +257,10 @@ npm run typecheck
 
 GitHub Actions runs API tests, web unit tests/type checking/production build, and mobile type checking on pushes and pull requests. The workflow badge above reflects the repository's current CI workflow status.
 
+## Legal page status
+
+The `/privacy` and `/terms` routes are product-specific drafts with operator and legal-review placeholders. They are intentionally marked `noindex` and excluded from the sitemap until the responsible operator completes and approves them. Do not treat these draft pages as final legal terms or a substitute for jurisdiction-specific legal review.
+
 ## Security and operational notes
 
 - Never commit `.env`, OAuth secrets, JWT secrets, Fernet keys, GitHub installation tokens, or Vercel OIDC tokens.
