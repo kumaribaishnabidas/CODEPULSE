@@ -141,3 +141,7 @@ The web client stores its access and refresh tokens under the `cp_access` and `c
 ## Contribution analytics refresh behavior
 
 The contribution panel keeps the last successfully loaded result visible while a manual refresh is in progress. If GitHub or the API fails during refresh, the panel reports the refresh error and retains the previous result so a transient failure does not erase useful context. The retry control remains available; the initial-load state is shown only when no successful result exists yet.
+
+## Repository table filtering
+
+Repository search uses a short 180 ms debounce so rapid typing does not recompute the filtered and sorted table on every keystroke. The input remains a native search field, and the live result count reports the rows matching the settled query. Sorting and selection continue to operate on the visible filtered rows.
