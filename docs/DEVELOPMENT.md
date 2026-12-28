@@ -9,7 +9,7 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-Configure `DATABASE_URL`, `JWT_SECRET_KEY`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, and `CORS_ORIGINS`. Set `REDIS_URL` to enable shared rate limits across API workers and replicas; without it, the API uses the documented per-process in-memory fallback. The settings loader uses the repository environment; if launching from a different working directory, export variables or copy the environment file into the API working directory.
+Configure `DATABASE_URL`, `JWT_SECRET_KEY`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, and `CORS_ORIGINS`. Start local PostgreSQL and Redis with `docker compose up -d`; set `REDIS_URL=redis://localhost:6379/0` to enable shared rate limits across API workers and replicas. Without `REDIS_URL`, the API uses the documented per-process in-memory fallback. The settings loader uses the repository environment; if launching from a different working directory, export variables or copy the environment file into the API working directory.
 
 ## Web
 
