@@ -9,7 +9,7 @@ type Repo = {id:string;full_name:string;description:string|null;html_url:string;
 type InstalledRepo = {id:number;full_name:string;html_url:string;description:string|null;language:string|null;stars:number;forks:number;default_branch:string};
 
 export default function Integrations() {
-  const [connected,setConnected]=useState(false),[login,setLogin]=useState(''),[repos,setRepos]=useState<Repo[]>([]);
+  const [connected,setConnected]=useState(false),[login,setLogin]=useState(''),[repos,setRepos]=useState<Repo[]>([]),[lastSyncedAt,setLastSyncedAt]=useState<string|null>(null);
   const [loading,setLoading]=useState(true);
   const loadRequest=useRef(0);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
@@ -30,6 +30,7 @@ export default function Integrations() {
       if(requestId!==loadRequest.current)return false;
       setConnected(Boolean(status.connected));
       setLogin(status.login||'');
+      setLastSyncedAt(status.last_synced_at||null);
       setRepos(repositoryList);
       return true;
     } catch(e) {
@@ -80,7 +81,7 @@ export default function Integrations() {
   async function disconnect(){
     if(!window.confirm('Disconnect GitHub and remove imported repository metadata?'))return;
     setBusy(true);
-    try{await request('/disconnect','DELETE');setConnected(false);setLogin('');setRepos([]);setMessage('GitHub disconnected.');}
+    try{await request('/disconnect','DELETE');setConnected(false);setLogin('');setRepos([]);setLastSyncedAt(null);setMessage('GitHub disconnected.');}
     catch(e){setError(e instanceof Error?e.message:'Disconnect failed');}
     finally{setBusy(false);}
   }
@@ -93,7 +94,7 @@ export default function Integrations() {
       <p className="muted">Connect GitHub to import public repository metadata. CODEPULSE currently requests identity and public repository metadata permissions only.</p>
       <div className="panel" style={{marginTop:28}} aria-busy={loading}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
-          <div><strong>{loading?'Checking GitHub connection…':connected?`Connected as @${login}`:'GitHub is not connected'}</strong><p className="muted">{loading?'Loading your GitHub account and imported repositories.':connected?'Your public repository metadata can be synchronized.':'Authorize CODEPULSE using your GitHub account.'}</p></div>
+          <div><strong>{loading?'Checking GitHub connection…':connected?`Connected as @${login}`:'GitHub is not connected'}</strong><p className="muted">{loading?'Loading your GitHub account and imported repositories.':connected?(lastSyncedAt?`Last successful sync: ${new Date(lastSyncedAt).toLocaleString()}`:'No successful repository sync yet.'):'Authorize CODEPULSE using your GitHub account.'}</p></div>
           {connected?<div style={{display:'flex',gap:10}}><button className="btn" disabled={busy||loading} onClick={sync}>{busy?'Working…':'Sync repositories'}</button><button className="btn ghost" disabled={busy||loading} onClick={disconnect}>Disconnect</button></div>:<button className="btn" disabled={busy||loading} onClick={connect}>{busy?'Connecting…':'Connect GitHub'}</button>}
         </div>
         {message&&<p style={{color:'#65e0c1'}} role="status">{message}</p>}
