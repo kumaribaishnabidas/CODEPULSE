@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from .config import settings
 from .database import get_db
@@ -76,16 +76,31 @@ def refresh(data: RefreshIn, db: Session = Depends(get_db)):
     if payload.get("type") != "refresh":
         raise HTTPException(status_code=401, detail="Refresh token required")
     session = db.scalar(select(AuthSession).where(AuthSession.refresh_jti == payload.get("jti")))
-    expiry = session.expires_at if session else None
-    if expiry and expiry.tzinfo is None:
-        expiry = expiry.replace(tzinfo=timezone.utc)
-    if not session or session.revoked or expiry < datetime.now(timezone.utc):
+    if not session or session.user_id != payload.get("sub"):
         raise HTTPException(status_code=401, detail="Refresh session is no longer valid")
-    session.revoked = True
+    expiry = session.expires_at
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
+    if session.revoked or expiry <= now:
+        raise HTTPException(status_code=401, detail="Refresh session is no longer valid")
     user = db.get(User, session.user_id)
-    db.commit()
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="User is unavailable")
+
+    # Conditional update makes rotation single-use even when two requests race.
+    rotation = db.execute(
+        update(AuthSession)
+        .where(
+            AuthSession.id == session.id,
+            AuthSession.revoked.is_(False),
+        )
+        .values(revoked=True)
+    )
+    if rotation.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status_code=401, detail="Refresh session is no longer valid")
+    db.commit()
     return issue_tokens(user, db)
 
 @router.post("/logout", status_code=204)
