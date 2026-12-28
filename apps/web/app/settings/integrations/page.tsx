@@ -46,7 +46,7 @@ export default function Integrations() {
     return()=>{loadRequest.current+=1;};
   },[]);
   async function connect(){setBusy(true);setError('');try{const d=await request('/connect');window.location.href=d.authorization_url;}catch(e){setError(e instanceof Error?e.message:'Could not start GitHub connection');setBusy(false);}}
-  async function sync(){setBusy(true);setError('');try{const d=await request('/repositories/sync','POST');const refreshed=await load();setMessage(refreshed?`Synchronized ${d.synced} public repositories.`:`Synchronization completed for ${d.synced} repositories, but the displayed list could not be refreshed.`);}catch(e){setError(e instanceof Error?e.message:'Synchronization failed');}finally{setBusy(false);}}
+  async function sync(){setBusy(true);setError('');try{const d=await request('/repositories/sync','POST');const refreshed=await load();setMessage(refreshed?`Sync complete: ${d.created} created, ${d.updated} updated, ${d.unchanged} unchanged (${d.synced} total).`:`Sync completed: ${d.created} created, ${d.updated} updated, ${d.unchanged} unchanged, but the displayed list could not be refreshed.`);}catch(e){setError(e instanceof Error?e.message:'Synchronization failed');}finally{setBusy(false);}}
   async function loadInstalledRepos(){
     setAppBusy(true);setAppError('');
     try{
