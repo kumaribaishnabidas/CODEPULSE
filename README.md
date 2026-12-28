@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="apps/web/public/brand/codepulse-mark.svg" alt="CODEPULSE CP logo" width="220" />
+
 # CODEPULSE
 
 ### Developer Intelligence Platform
@@ -32,6 +34,10 @@ CODEPULSE brings GitHub repository signals into one web and mobile workspace. Ex
 - [Documentation](#documentation)
 - [Contributing](#contributing)
 - [License](#license)
+
+## Demo video
+
+A narrated product walkthrough is planned. The repository currently includes the storyboard and recording script in [docs/DEMO_VIDEO.md](docs/DEMO_VIDEO.md); a finished MP4 has not yet been recorded or published.
 
 ## Overview
 
