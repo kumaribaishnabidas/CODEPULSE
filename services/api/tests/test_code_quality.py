@@ -1,4 +1,4 @@
-from app.code_quality import analyze_source
+from app.code_quality import analyze_source, calculate_maintenance_score
 
 
 def test_python_analysis_reports_lines_todos_and_complexity():
@@ -28,3 +28,60 @@ def test_javascript_metrics_are_explicitly_limited():
     assert result["functions"] == 1
     assert result["average_function_complexity"] is None
     assert result["max_function_complexity"] is None
+
+
+
+def test_maintenance_score_is_transparent_and_penalizes_measured_signals():
+    summary = {
+        "long_files": 1,
+        "long_functions": 2,
+        "functions": 10,
+        "todo_markers": 5,
+        "total_lines": 1000,
+        "python_files": 4,
+        "python_parse_errors": 1,
+        "python_functions": 10,
+        "average_python_function_complexity": 4.0,
+    }
+
+    result = calculate_maintenance_score(summary, files_analyzed=10)
+
+    assert 0 <= result["score"] <= 100
+    assert result["band"] == "Needs attention"
+    assert {factor["key"] for factor in result["factors"]} == {
+        "long_files", "long_functions", "todo_density",
+        "python_parse_errors", "python_complexity",
+    }
+    assert all(factor["weight"] > 0 for factor in result["factors"])
+    assert all(0 <= factor["penalty"] <= factor["weight"] for factor in result["factors"])
+    assert "weighted average" in result["method"]
+
+
+def test_maintenance_score_excludes_python_only_factors_for_non_python_repositories():
+    summary = {
+        "long_files": 0,
+        "long_functions": 0,
+        "functions": 4,
+        "todo_markers": 0,
+        "total_lines": 120,
+        "python_files": 0,
+        "python_parse_errors": 0,
+        "python_functions": 0,
+        "average_python_function_complexity": None,
+    }
+
+    result = calculate_maintenance_score(summary, files_analyzed=3)
+
+    assert result["score"] == 100
+    assert result["band"] == "Strong"
+    assert {factor["key"] for factor in result["factors"]} == {
+        "long_files", "long_functions", "todo_density",
+    }
+
+
+def test_maintenance_score_returns_insufficient_data_without_analyzed_files():
+    result = calculate_maintenance_score({}, files_analyzed=0)
+
+    assert result["score"] is None
+    assert result["band"] == "Insufficient data"
+    assert result["factors"] == []
