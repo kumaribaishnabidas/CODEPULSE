@@ -23,16 +23,16 @@ def upgrade():
             """
         )
     )
-    op.create_unique_constraint(
-        "uq_repositories_user_github_repo",
-        "repositories",
-        ["user_id", "github_repo_id"],
-    )
+    with op.batch_alter_table("repositories") as batch_op:
+        batch_op.create_unique_constraint(
+            "uq_repositories_user_github_repo",
+            ["user_id", "github_repo_id"],
+        )
 
 
 def downgrade():
-    op.drop_constraint(
-        "uq_repositories_user_github_repo",
-        "repositories",
-        type_="unique",
-    )
+    with op.batch_alter_table("repositories") as batch_op:
+        batch_op.drop_constraint(
+            "uq_repositories_user_github_repo",
+            type_="unique",
+        )
