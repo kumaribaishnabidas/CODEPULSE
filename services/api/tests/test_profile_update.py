@@ -33,10 +33,10 @@ def client():
     engine.dispose()
 
 
-def register(client, email="profile@example.com", full_name="Profile User"):
+def register(client):
     response = client.post(
         "/api/v1/auth/register",
-        json={"full_name": full_name, "email": email, "password": "safe-password-123"},
+        json={"full_name": "Profile User", "email": "profile@example.com", "password": "safe-password-123"},
     )
     assert response.status_code == 201
     return response.json()
@@ -48,32 +48,19 @@ def test_profile_update_requires_authentication(client):
     assert response.status_code == 401
 
 
-def test_profile_update_changes_name_and_normalizes_email(client):
+def test_profile_update_changes_and_trims_display_name(client):
     tokens = register(client)
     response = client.patch(
         "/api/v1/auth/me",
         headers={"Authorization": f"Bearer {tokens['access_token']}"},
-        json={"full_name": "  Updated Name  ", "email": "UPDATED@example.com"},
+        json={"full_name": "  Updated Name  "},
     )
 
     assert response.status_code == 200
     assert response.json()["full_name"] == "Updated Name"
-    assert response.json()["email"] == "updated@example.com"
+    assert response.json()["email"] == "profile@example.com"
     assert "password" not in response.json()
     assert "password_hash" not in response.json()
-
-
-def test_profile_update_rejects_email_owned_by_another_account(client):
-    tokens = register(client)
-    register(client, email="other@example.com", full_name="Other User")
-
-    response = client.patch(
-        "/api/v1/auth/me",
-        headers={"Authorization": f"Bearer {tokens['access_token']}"},
-        json={"email": "other@example.com"},
-    )
-
-    assert response.status_code == 409
 
 
 @pytest.mark.parametrize(
@@ -82,11 +69,11 @@ def test_profile_update_rejects_email_owned_by_another_account(client):
         {},
         {"full_name": "  "},
         {"full_name": "A"},
-        {"email": "not-an-email"},
-        {"full_name": "Updated Name", "email": None},
+        {"full_name": None},
+        {"email": "new@example.com"},
     ],
 )
-def test_profile_update_rejects_empty_or_invalid_payloads(client, payload):
+def test_profile_update_rejects_empty_or_unsupported_payloads(client, payload):
     tokens = register(client)
     response = client.patch(
         "/api/v1/auth/me",
