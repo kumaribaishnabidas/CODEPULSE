@@ -235,10 +235,49 @@ def calculate_maintenance_score(summary: dict, files_analyzed: int) -> dict:
     else:
         band = "High attention"
 
+    recommendation_catalog = {
+        "long_files": (
+            "Review the longest source files and consider separating cohesive responsibilities into smaller modules.",
+            "Split files only where boundaries improve cohesion; line count alone is not a defect.",
+        ),
+        "long_functions": (
+            "Review long functions for distinct responsibilities and extract well-named helpers where that improves readability and testability.",
+            "Prioritize the longest detected functions; JavaScript and TypeScript detections are approximate.",
+        ),
+        "todo_density": (
+            "Triage TODO, FIXME and XXX markers: convert valid outstanding work into tracked issues and remove obsolete markers.",
+            "Markers are not automatically defects; inspect their context before changing code.",
+        ),
+        "python_parse_errors": (
+            "Fix Python syntax errors in the reported files and run the project's Python test and lint checks.",
+            "The parser reports syntax validity only, not runtime correctness.",
+        ),
+        "python_complexity": (
+            "Review Python functions with the highest decision-point complexity; simplify branching or extract independently testable logic where appropriate.",
+            "Complexity is an AST-based approximation and should guide review, not dictate refactoring.",
+        ),
+    }
+    recommendations = [
+        {
+            "key": factor["key"],
+            "title": factor["label"],
+            "priority": "High" if factor["penalty"] >= factor["weight"] * 0.75 else "Review",
+            "action": recommendation_catalog[factor["key"]][0],
+            "caveat": recommendation_catalog[factor["key"]][1],
+            "penalty": factor["penalty"],
+        }
+        for factor in factors
+        if factor["penalty"] > 0
+    ]
+    recommendations.sort(
+        key=lambda item: (item["priority"] != "High", -item["penalty"], item["key"])
+    )
+
     return {
         "score": score,
         "band": band,
         "factors": factors,
+        "recommendations": recommendations,
         "method": "100 minus the weighted average of capped factor penalties; active weights are normalized to 100.",
     }
 
