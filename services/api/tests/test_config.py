@@ -100,3 +100,26 @@ def test_github_oauth_accepts_valid_fernet_key():
     )
 
     assert settings.token_encryption_key == key
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "http://app.example.com",
+        "https:app.example.com",
+        "https://app.example.com/path",
+        "https://user:pass@app.example.com",
+    ],
+)
+def test_production_rejects_non_origin_or_insecure_cors_values(origin):
+    with pytest.raises(ValidationError, match="CORS origin"):
+        production_settings(cors_origins=origin)
+
+
+def test_production_requires_valid_https_github_callback_when_oauth_enabled():
+    with pytest.raises(ValidationError, match="GITHUB_CALLBACK_URL"):
+        production_settings(
+            github_client_id="client-id",
+            github_client_secret="client-secret",
+            token_encryption_key=Fernet.generate_key().decode(),
+            github_callback_url="http://api.example.com/callback",
+        )
