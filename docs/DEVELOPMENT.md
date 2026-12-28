@@ -36,7 +36,7 @@ Authenticated endpoints:
 - `GET /api/v1/integrations/github/connect` — creates a persisted, expiring one-time nonce and returns the GitHub authorization URL.
 - `GET /api/v1/integrations/github/callback` — validates signed, time-limited state, atomically consumes its nonce once across API workers, exchanges the code, and stores the encrypted token.
 - `GET /api/v1/integrations/github/status` — reports connection status.
-- `POST /api/v1/integrations/github/repositories/sync` — imports the connected account's public repositories.
+- `POST /api/v1/integrations/github/repositories/sync` — imports the connected account's public repositories. Sync reads at most 1,000 repositories per request and returns HTTP 422 rather than silently reporting a complete sync when the safety cap is reached; GitHub primary and secondary API throttling is surfaced as retryable HTTP 429.
 - `GET /api/v1/integrations/github/repositories` — lists repositories imported for the current CODEPULSE user.
 - `GET /api/v1/repositories/{repository_id}/insights` — returns live commit, pull-request, issue counts and recent activity for a repository owned by the authenticated user.
 - `GET /api/v1/repositories/{repository_id}/code-quality` — performs bounded static inspection of eligible source files on the repository default branch.
@@ -75,7 +75,7 @@ The endpoint inspects up to 50 open pull requests and 50 open issues, requesting
 
 ## GitHub App via Vercel Connect
 
-The web app has server-only routes at `GET` and `POST /connect/github/repositories`. Both validate the caller's CODEPULSE access token with FastAPI `/api/v1/auth/me` and request a short-lived GitHub installation token with `getToken('github/killer', { subject: { type: 'app' } })`. GET returns public repository metadata only, paginating through up to 1,000 repositories per request. POST accepts 1–100 selected numeric repository IDs and forwards the installation token server-to-server to the authenticated API import endpoint. The API independently verifies each ID against the GitHub installation repository list, rejects private or unavailable repositories, and upserts metadata into the signed-in user's existing repository workspace. Re-importing a repository updates its metadata instead of creating a duplicate. The installation token is never returned to the browser or written to logs or persistent storage.
+The web app has server-only routes at `GET` and `POST /connect/github/repositories`. Both validate the caller's CODEPULSE access token with FastAPI `/api/v1/auth/me` and request a short-lived GitHub installation token with `getToken('github/killer', { subject: { type: 'app' } })`. GET returns public repository metadata only, paginating through up to 1,000 repositories per request. POST accepts 1–100 selected numeric repository IDs and forwards the installation token server-to-server to the authenticated API import endpoint. The API independently verifies each ID against the GitHub installation repository list, rejects private or unavailable repositories, and upserts metadata into the signed-in user's existing repository workspace. GitHub primary and secondary API throttling is surfaced as retryable HTTP 429 responses; the installation listing validates response structure before accepting repository metadata. Re-importing a repository updates its metadata instead of creating a duplicate. The installation token is never returned to the browser or written to logs or persistent storage.
 
 Before using this feature:
 
