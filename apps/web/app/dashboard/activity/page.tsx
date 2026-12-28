@@ -9,6 +9,7 @@ type Repository = { id: string; full_name: string };
 type ActivityEvent = {
   id: string;
   type: 'commit' | 'issue' | 'pull_request' | 'analysis_snapshot';
+  action: 'committed' | 'opened' | 'closed' | 'merged' | 'captured';
   title: string;
   actor: string;
   occurred_at: string;
@@ -24,8 +25,10 @@ type ActivityResponse = {
     window_days: number;
     commits_returned: number;
     commit_sample_capped: boolean;
-    issues_and_pull_requests_returned: number;
+    issues_returned: number;
     issue_sample_capped: boolean;
+    pull_requests_returned: number;
+    pull_request_sample_capped: boolean;
     snapshots_returned: number;
     events_returned: number;
     event_limit: number;
@@ -41,6 +44,7 @@ const typeLabels: Record<ActivityEvent['type'], string> = {
   pull_request: 'Pull request',
   analysis_snapshot: 'Analysis snapshot',
 };
+const actionLabels: Record<ActivityEvent['action'], string> = { committed: 'Committed', opened: 'Opened', closed: 'Closed', merged: 'Merged', captured: 'Captured' };
 const typeSymbols: Record<ActivityEvent['type'], string> = {
   commit: 'C',
   issue: 'I',
@@ -145,7 +149,7 @@ export default function ActivityTimelinePage() {
         {activity && <>
           <section className="activity-summary" aria-label="Activity sample coverage">
             <div><span>Commits sampled</span><strong>{activity.scope.commits_returned}</strong>{activity.scope.commit_sample_capped && <small>Sample cap reached</small>}</div>
-            <div><span>Issues and pull requests</span><strong>{activity.scope.issues_and_pull_requests_returned}</strong>{activity.scope.issue_sample_capped && <small>Sample cap reached</small>}</div>
+            <div><span>Issues sampled</span><strong>{activity.scope.issues_returned}</strong>{activity.scope.issue_sample_capped && <small>Sample cap reached</small>}</div>\n            <div><span>Pull requests sampled</span><strong>{activity.scope.pull_requests_returned}</strong>{activity.scope.pull_request_sample_capped && <small>Sample cap reached</small>}</div>
             <div><span>Analysis snapshots</span><strong>{activity.scope.snapshots_returned}</strong></div>
             <div><span>Timeline events</span><strong>{activity.scope.events_returned}/{activity.scope.event_limit}</strong></div>
           </section>
@@ -170,7 +174,7 @@ export default function ActivityTimelinePage() {
                 {filteredEvents.map(event => <li key={event.id} className="activity-event">
                   <span className={'activity-event-symbol activity-' + event.type} aria-hidden="true">{typeSymbols[event.type]}</span>
                   <div className="activity-event-content">
-                    <div className="activity-event-meta"><span>{typeLabels[event.type]}</span><time dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time></div>
+                    <div className="activity-event-meta"><span>{typeLabels[event.type]} · {actionLabels[event.action]}</span><time dateTime={event.occurred_at}>{formatDate(event.occurred_at)}</time></div>
                     <h3>{event.url ? <a href={event.url} target="_blank" rel="noreferrer">{event.title}</a> : event.title}</h3>
                     <p>{event.source === 'CODEPULSE' ? 'Captured by CODEPULSE' : 'By ' + event.actor}</p>
                     {event.details && <div className="activity-snapshot-details">
