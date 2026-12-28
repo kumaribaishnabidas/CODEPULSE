@@ -148,3 +148,10 @@ Before merging a user-facing or security-sensitive change:
 - [ ] Tests cover the changed behavior and relevant failure/abuse cases.
 - [ ] Documentation, environment examples, and migration notes are updated.
 - [ ] CI and Security workflows pass on the commit being merged.
+
+
+## Repository comparison workspace
+
+The authenticated dashboard includes a side-by-side comparison for two connected repositories. It runs the existing bounded source-analysis endpoint for each repository, displays sample coverage and truncation, and exports current indicators to CSV. It also reads the two most recent saved source-quality snapshots per repository and shows metric deltas.
+
+Historical deltas are descriptive rather than prescriptive: increases in lines, TODO markers, or function counts are not automatically positive or negative. The maintenance signal index remains heuristic and must not be used as a definitive quality score or a proxy for developer performance. The comparison page does not bypass repository ownership checks; each source-analysis and snapshot request is scoped to the authenticated user's repository.
