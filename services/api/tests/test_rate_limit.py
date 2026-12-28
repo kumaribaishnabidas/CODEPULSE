@@ -4,8 +4,10 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
+from app.auth import current_user
 from app.main import app
 from fastapi import HTTPException, Request
+import pytest
 
 from app.rate_limit import InMemoryRateLimiter, RedisRateLimiter, auth_rate_limiter, rate_limit_auth_endpoint
 
@@ -180,3 +182,33 @@ def test_configured_redis_failure_fails_closed(monkeypatch):
 
     assert error.value.status_code == 503
     assert error.value.headers["Retry-After"] == "5"
+
+
+
+@pytest.mark.parametrize(
+    ("path", "limit"),
+    [
+        ("/api/v1/repositories/repo-id/insights", 10),
+        ("/api/v1/repositories/repo-id/code-quality", 5),
+        ("/api/v1/repositories/repo-id/contributions", 10),
+        ("/api/v1/repositories/repo-id/work-queue", 20),
+    ],
+)
+def test_expensive_repository_endpoints_are_rate_limited(path, limit):
+    def reject_authentication():
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    app.dependency_overrides[current_user] = reject_authentication
+    auth_rate_limiter.clear()
+    try:
+        with TestClient(app) as client:
+            for _ in range(limit):
+                response = client.get(path)
+                assert response.status_code == 401
+
+            limited = client.get(path)
+            assert limited.status_code == 429
+            assert int(limited.headers["Retry-After"]) > 0
+    finally:
+        auth_rate_limiter.clear()
+        app.dependency_overrides.clear()
