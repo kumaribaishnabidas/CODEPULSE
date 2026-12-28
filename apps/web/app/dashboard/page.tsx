@@ -52,7 +52,7 @@ export default function Dashboard() {
       activeInsightsRepo.current=id;
       setInsights(null);setSnapshots([]);setSnapshotError('');setQuality(null);setQualityError('');setQualitySnapshots([]);setQualitySnapshotError('');
     }
-    if(!id){setInsights(null);setSnapshots([]);setQuality(null);setRefreshing(false);return;}
+    if(!id){setInsights(null);setSnapshots([]);setQuality(null);setQualitySnapshots([]);setRefreshing(false);return;}
     setRefreshing(true);setError('');setQualityError('');
     try{
       const result=await api('/repositories/'+id+'/insights');
