@@ -1,8 +1,16 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Developer Intelligence Platform',
+  description: 'Explore GitHub repository activity, collaboration signals, work queues, and transparent source-health indicators with CODEPULSE.',
+  alternates: { canonical: '/' },
+};
+
 export default function Home() {
   return <main className="shell landing">
     <nav className="nav landing-nav" aria-label="Main navigation">
       <a className="brand" href="/" aria-label="CODEPULSE home">CODE<span>PULSE</span><i className="brand-mark" /></a>
-      <div className="links"><a href="#features">Platform</a><a href="#how">How it works</a><a href="#principles">Our approach</a><a href="/login">Sign in</a></div>
+      <div className="links"><a href="#features">Platform</a><a href="#how">How it works</a><a href="#principles">Our approach</a><a href="#faq">FAQ</a><a href="/login">Sign in</a></div>
       <a className="btn nav-cta" href="/register">Get started <span aria-hidden="true">↗</span></a>
     </nav>
 
