@@ -65,3 +65,10 @@ The Expo dashboard uses the signed-in user's stored access token to retrieve the
 The authenticated endpoint `GET /api/v1/repositories/{repository_id}/contributions` aggregates GitHub REST API events over a 90-day window. It reports contributor commit counts, authored and merged pull requests, review counts, weekly commit totals, average first-review latency, and average merge duration.
 
 The endpoint is deliberately bounded: up to 100 commits, 50 recently updated pull requests, and review details for at most 15 pull requests. The response includes sampling flags and methodology notes. These are observable event counts and workflow timings, not measures of individual productivity, effort, skill, or code quality. GitHub OAuth remains read-only for repository metadata and activity.
+
+
+## Repository attention queue
+
+The authenticated endpoint `GET /api/v1/repositories/{repository_id}/work-queue` inspects open GitHub pull requests and issues and groups them into triage queues: stale pull requests (7+ days since update), pull requests with requested reviewers, draft pull requests, stale issues (14+ days since update), and unassigned issues.
+
+The endpoint inspects up to 50 open pull requests and 50 open issues, requesting the least recently updated items first so older work is prioritized. A queue can overlap another queue. Staleness uses GitHub's `updated_at` timestamp, not creation time. The response exposes sample limits and methodology notes; this is a maintenance aid, not a contributor performance rating.
