@@ -35,6 +35,24 @@ def headers(token):
         result["Authorization"] = f"Bearer {token}"
     return result
 
+def raise_for_github_rate_limit(response: httpx.Response) -> None:
+    """Translate GitHub primary and secondary API throttling into a retryable 429."""
+    retry_after = response.headers.get("Retry-After")
+    primary_limit_exhausted = response.headers.get("X-RateLimit-Remaining") == "0"
+    if response.status_code != 429 and not (
+        response.status_code == 403 and (primary_limit_exhausted or retry_after)
+    ):
+        return
+
+    headers_out = {}
+    if retry_after and retry_after.isdigit():
+        headers_out["Retry-After"] = retry_after
+    raise HTTPException(
+        429,
+        "GitHub API rate limit reached. Try again later.",
+        headers=headers_out or None,
+    )
+
 def consume_oauth_state(db: Session, nonce: str, user_id: str) -> bool:
     """Atomically consume a valid OAuth nonce once across all API workers."""
     now = datetime.now(timezone.utc)
