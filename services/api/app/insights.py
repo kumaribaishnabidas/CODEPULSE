@@ -13,6 +13,7 @@ from .auth import current_user
 from .database import get_db
 from .github_integration import API, repository_access_token, headers
 from .models import GitHubConnection, Repository, RepositorySnapshot, User
+from .rate_limit import rate_limit_auth_endpoint
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["repository intelligence"])
 
@@ -54,7 +55,7 @@ def _weekly_commit_counts(client: httpx.Client, token: str, repository: str, tod
     return buckets
 
 
-@router.get("/{repository_id}/insights")
+@router.get("/{repository_id}/insights", dependencies=[Depends(rate_limit_auth_endpoint("repository_insights", 10, 300))])
 def repository_insights(
     repository_id: str,
     user: User = Depends(current_user),
