@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authenticatedFetch } from '../../../lib-api';
 import WorkspaceSidebar from '../../../components/WorkspaceSidebar';
 import RepositoryTable from '../../../components/RepositoryTable';
@@ -10,6 +10,8 @@ type InstalledRepo = {id:number;full_name:string;html_url:string;description:str
 
 export default function Integrations() {
   const [connected,setConnected]=useState(false),[login,setLogin]=useState(''),[repos,setRepos]=useState<Repo[]>([]);
+  const [loading,setLoading]=useState(true);
+  const loadRequest=useRef(0);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const [installedRepos,setInstalledRepos]=useState<InstalledRepo[]>([]),[selectedAppRepoIds,setSelectedAppRepoIds]=useState<number[]>([]),[appBusy,setAppBusy]=useState(false),[appError,setAppError]=useState('');
 
@@ -20,10 +22,28 @@ export default function Integrations() {
     return data;
   }
   async function load() {
-    try { const s=await request('/status');setConnected(s.connected);setLogin(s.login||'');setRepos(await request('/repositories')); }
-    catch(e){setError(e instanceof Error?e.message:'Unable to load GitHub status');}
+    const requestId=++loadRequest.current;
+    setLoading(true);
+    setError('');
+    try {
+      const [status,repositoryList]=await Promise.all([request('/status'),request('/repositories')]);
+      if(requestId!==loadRequest.current)return false;
+      setConnected(Boolean(status.connected));
+      setLogin(status.login||'');
+      setRepos(repositoryList);
+      return true;
+    } catch(e) {
+      if(requestId===loadRequest.current)setError(e instanceof Error?e.message:'Unable to load GitHub integration settings.');
+      return false;
+    } finally {
+      if(requestId===loadRequest.current)setLoading(false);
+    }
   }
-  useEffect(()=>{load();if(new URLSearchParams(window.location.search).get('github')==='connected')setMessage('GitHub account connected successfully.');},[]);
+  useEffect(()=>{
+    void load();
+    if(new URLSearchParams(window.location.search).get('github')==='connected')setMessage('GitHub account connected successfully.');
+    return()=>{loadRequest.current+=1;};
+  },[]);
   async function connect(){setBusy(true);setError('');try{const d=await request('/connect');window.location.href=d.authorization_url;}catch(e){setError(e instanceof Error?e.message:'Could not start GitHub connection');setBusy(false);}}
   async function sync(){setBusy(true);setError('');try{const d=await request('/repositories/sync','POST');setMessage(`Synchronized ${d.synced} public repositories.`);await load();}catch(e){setError(e instanceof Error?e.message:'Synchronization failed');}finally{setBusy(false);}}
   async function loadInstalledRepos(){
@@ -68,13 +88,13 @@ export default function Integrations() {
       <div className="eyebrow">WORKSPACE SETTINGS</div>
       <h1 style={{fontFamily:'Space Grotesk',fontSize:42}}>GitHub integration</h1>
       <p className="muted">Connect GitHub to import public repository metadata. CODEPULSE currently requests identity and public repository metadata permissions only.</p>
-      <div className="panel" style={{marginTop:28}}>
+      <div className="panel" style={{marginTop:28}} aria-busy={loading}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
-          <div><strong>{connected?`Connected as @${login}`:'GitHub is not connected'}</strong><p className="muted">{connected?'Your public repository metadata can be synchronized.':'Authorize CODEPULSE using your GitHub account.'}</p></div>
-          {connected?<div style={{display:'flex',gap:10}}><button className="btn" disabled={busy} onClick={sync}>{busy?'Working…':'Sync repositories'}</button><button className="btn ghost" disabled={busy} onClick={disconnect}>Disconnect</button></div>:<button className="btn" disabled={busy} onClick={connect}>{busy?'Connecting…':'Connect GitHub'}</button>}
+          <div><strong>{loading?'Checking GitHub connection…':connected?`Connected as @${login}`:'GitHub is not connected'}</strong><p className="muted">{loading?'Loading your GitHub account and imported repositories.':connected?'Your public repository metadata can be synchronized.':'Authorize CODEPULSE using your GitHub account.'}</p></div>
+          {connected?<div style={{display:'flex',gap:10}}><button className="btn" disabled={busy||loading} onClick={sync}>{busy?'Working…':'Sync repositories'}</button><button className="btn ghost" disabled={busy||loading} onClick={disconnect}>Disconnect</button></div>:<button className="btn" disabled={busy||loading} onClick={connect}>{busy?'Connecting…':'Connect GitHub'}</button>}
         </div>
         {message&&<p style={{color:'#65e0c1'}} role="status">{message}</p>}
-        {error&&<p className="notice" role="alert">{error}</p>}
+        {error&&<div className="notice" role="alert"><p>{error}</p><button className="btn ghost" disabled={loading} onClick={()=>void load()}>Retry connection status</button></div>}
       </div>
 
       <div className="panel" style={{marginTop:20}}>
@@ -100,7 +120,7 @@ export default function Integrations() {
       </div>
 
       <h2 style={{fontFamily:'Space Grotesk',marginTop:36}}>Imported repositories ({repos.length})</h2>
-      {repos.length===0?<div className="panel muted">No repositories imported yet. Connect GitHub and synchronize to see your public repositories here.</div>:<RepositoryTable repositories={repos} emptyMessage="No imported repositories match your filter." />}
+      {loading?<div className="panel muted" role="status">Loading imported repositories…</div>:repos.length===0?<div className="panel muted">No repositories imported yet. Connect GitHub and synchronize to see your public repositories here.</div>:<RepositoryTable repositories={repos} emptyMessage="No imported repositories match your filter." />}
     </section>
   </main>;
 }
