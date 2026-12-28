@@ -3,7 +3,6 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from .config import settings
 from .database import get_db
@@ -63,21 +62,9 @@ def me(user: User = Depends(current_user)):
 
 @router.patch("/me", response_model=UserOut)
 def update_me(data: ProfileUpdateIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    updates = data.model_dump(exclude_unset=True)
-    if "full_name" in updates:
-        user.full_name = updates["full_name"]
-    if "email" in updates:
-        email = str(updates["email"]).lower()
-        existing = db.scalar(select(User).where(User.email == email, User.id != user.id))
-        if existing:
-            raise HTTPException(status_code=409, detail="An account with this email already exists")
-        user.email = email
-    try:
-        db.commit()
-        db.refresh(user)
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    user.full_name = data.full_name
+    db.commit()
+    db.refresh(user)
     return user
 
 @router.post("/refresh", response_model=TokenOut)
