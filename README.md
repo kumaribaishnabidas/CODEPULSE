@@ -17,6 +17,7 @@ CODEPULSE connects to GitHub with read-only permissions, imports repository meta
 - Repository attention queues for stale pull requests, requested reviews, draft pull requests, stale issues, and unassigned issues.
 - Bounded static source inspection with Python AST complexity and transparent file-level indicators.
 - Next.js web application with landing, authentication, dashboard, and integration settings pages.
+- Global keyboard-accessible command palette (Ctrl/Cmd+K) for fast navigation.
 - Expo / React Native mobile client with live repository activity, contribution analytics, work-queue summaries, and source-quality indicators.
 - PostgreSQL via Docker Compose and API security tests.
 
@@ -65,7 +66,7 @@ apps/
   mobile/              Expo mobile client
 services/
   api/                 FastAPI service, migrations, and tests
-docs/                  Development notes
+docs/                  Development notes and UX/security baseline
 .github/workflows/     CI workflow
 ```
 
@@ -79,5 +80,6 @@ The source tree is an active development baseline. Run the checks in CI and the 
 - Use distinct, high-entropy application and JWT secrets.
 - Configure HTTPS, secure cookie-based token handling, rate limiting, and production CORS policy before public production deployment.
 - Review GitHub OAuth scopes before expanding integration permissions.
+- Static code-quality indicators are not a security audit; production posture also depends on deployment configuration and runtime verification.
 
-See [Development Guide](docs/DEVELOPMENT.md) for environment and implementation notes.
+See [Development Guide](docs/DEVELOPMENT.md) for environment and implementation notes and [UX and Security Baseline](docs/UX_AND_SECURITY_BASELINE.md) for the adopted SaaS UX patterns, deferred features, and release security checklist.
