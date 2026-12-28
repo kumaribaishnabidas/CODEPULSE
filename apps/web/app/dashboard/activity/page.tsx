@@ -149,7 +149,8 @@ export default function ActivityTimelinePage() {
         {activity && <>
           <section className="activity-summary" aria-label="Activity sample coverage">
             <div><span>Commits sampled</span><strong>{activity.scope.commits_returned}</strong>{activity.scope.commit_sample_capped && <small>Sample cap reached</small>}</div>
-            <div><span>Issues sampled</span><strong>{activity.scope.issues_returned}</strong>{activity.scope.issue_sample_capped && <small>Sample cap reached</small>}</div>\n            <div><span>Pull requests sampled</span><strong>{activity.scope.pull_requests_returned}</strong>{activity.scope.pull_request_sample_capped && <small>Sample cap reached</small>}</div>
+            <div><span>Issues sampled</span><strong>{activity.scope.issues_returned}</strong>{activity.scope.issue_sample_capped && <small>Sample cap reached</small>}</div>
+            <div><span>Pull requests sampled</span><strong>{activity.scope.pull_requests_returned}</strong>{activity.scope.pull_request_sample_capped && <small>Sample cap reached</small>}</div>
             <div><span>Analysis snapshots</span><strong>{activity.scope.snapshots_returned}</strong></div>
             <div><span>Timeline events</span><strong>{activity.scope.events_returned}/{activity.scope.event_limit}</strong></div>
           </section>
