@@ -63,3 +63,14 @@ class RepositorySnapshot(Base):
     captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False, index=True)
     metrics: Mapped[dict] = mapped_column(JSON, nullable=False)
     weekly_commit_activity: Mapped[list] = mapped_column(JSON, nullable=False)
+
+
+class SourceQualitySnapshot(Base):
+    __tablename__ = "source_quality_snapshots"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    repository_id: Mapped[str] = mapped_column(ForeignKey("repositories.id", ondelete="CASCADE"), index=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False, index=True)
+    summary: Mapped[dict] = mapped_column(JSON, nullable=False)
+    maintenance_health: Mapped[dict] = mapped_column(JSON, nullable=False)
+    language_profiles: Mapped[list] = mapped_column(JSON, nullable=False)
