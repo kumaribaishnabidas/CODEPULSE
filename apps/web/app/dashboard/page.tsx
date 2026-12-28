@@ -15,7 +15,9 @@ export default function Dashboard() {
   const [user,setUser]=useState<{full_name:string;email:string}|null>(null);
   const [repos,setRepos]=useState<Repo[]>([]);
   const [selected,setSelected]=useState('');
-  const [insights,setInsights]=useState<Insights|null>(null);\n  const [quality,setQuality]=useState<Quality|null>(null);\n  const [qualityError,setQualityError]=useState('');
+  const [insights,setInsights]=useState<Insights|null>(null);
+  const [quality,setQuality]=useState<Quality|null>(null);
+  const [qualityError,setQualityError]=useState('');
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
