@@ -354,7 +354,7 @@ def repository_code_quality(
             "python_complexity": "AST-based decision-point count; baseline 1 per function",
             "javascript_typescript": "Conservative line-pattern function-length estimate only",
             "limitations": [
-                "This is a bounded static inspection, not a full compiler, linter, security audit, or maintainability score.",
+                "This is a bounded static inspection with a separate heuristic maintenance-signal index; it is not a full compiler, linter, security audit, or definitive maintainability score.",
                 "Only the first 80 eligible source files up to 256 KB each are inspected.",
                 "Generated, vendored, dependency, and build directories are excluded.",
                 "JavaScript and TypeScript function detection is heuristic and does not calculate cyclomatic complexity.",
