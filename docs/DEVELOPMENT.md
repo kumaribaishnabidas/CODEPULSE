@@ -72,3 +72,19 @@ The endpoint is deliberately bounded: up to 100 commits, 50 recently updated pul
 The authenticated endpoint `GET /api/v1/repositories/{repository_id}/work-queue` inspects open GitHub pull requests and issues and groups them into triage queues: stale pull requests (7+ days since update), pull requests with requested reviewers, draft pull requests, stale issues (14+ days since update), and unassigned issues.
 
 The endpoint inspects up to 50 open pull requests and 50 open issues, requesting the least recently updated items first so older work is prioritized. A queue can overlap another queue. Staleness uses GitHub's `updated_at` timestamp, not creation time. The response exposes sample limits and methodology notes; this is a maintenance aid, not a contributor performance rating.
+
+## GitHub App via Vercel Connect
+
+The web app has a server-only route at `GET /connect/github/repositories`. It validates the caller's CODEPULSE access token with the FastAPI `/api/v1/auth/me` endpoint, requests a short-lived GitHub installation token with `getToken('github/killer', { subject: { type: 'app' } })`, and returns public repository metadata only. The installation token is never returned to the browser or written to logs or persistent storage.
+
+Before using this feature:
+
+1. Create or verify the Vercel Connect GitHub connector with the exact UID `github/killer`.
+2. Install/authorize its GitHub App for the repositories CODEPULSE should be able to read. Grant only the repository metadata read permission needed for listing repositories.
+3. Attach `github/killer` to the CODEPULSE Vercel project for each environment that should use it (at minimum Production; attach Preview separately if needed).
+4. For local development, link the local web project with `vercel link` and pull the development OIDC token with `vercel env pull`. The local token expires; pull it again if Connect authentication fails.
+5. Deploy the web app to Vercel. The SDK reads the deployment's `VERCEL_OIDC_TOKEN` automatically.
+
+The GitHub App installation integration is distinct from personal GitHub OAuth: the former acts as CODEPULSE (`subject: app`), while the latter imports repositories belonging to an individual signed-in GitHub account. The current Connect endpoint filters private repositories from its response and does not perform write operations.
+
+Do not add GitHub installation tokens or Vercel OIDC tokens to source control, browser storage, API responses, or application logs.
