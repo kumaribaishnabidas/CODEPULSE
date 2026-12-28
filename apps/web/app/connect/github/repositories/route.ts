@@ -31,34 +31,48 @@ export async function GET(request: NextRequest) {
       subject: { type: 'app' },
     });
 
-    const githubResponse = await fetch(`${GITHUB_API}/installation/repositories?per_page=100`, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${installationToken}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      cache: 'no-store',
-    });
+    const allRepositories: Array<{
+      id: number;
+      full_name: string;
+      html_url: string;
+      private?: boolean;
+      description: string | null;
+      language: string | null;
+      stargazers_count: number;
+      default_branch: string;
+    }> = [];
 
-    if (!githubResponse.ok) {
-      return NextResponse.json(
-        { detail: 'GitHub rejected the app installation request. Check the GitHub App installation and repository permissions.' },
-        { status: 502 },
+    // GitHub returns at most 100 installation repositories per page.
+    // Bound pagination to protect function duration and provider rate limits.
+    for (let page = 1; page <= 10; page += 1) {
+      const githubResponse = await fetch(
+        `${GITHUB_API}/installation/repositories?per_page=100&page=${page}`,
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${installationToken}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
+          cache: 'no-store',
+        },
       );
+
+      if (!githubResponse.ok) {
+        return NextResponse.json(
+          { detail: 'GitHub rejected the app installation request. Check the GitHub App installation and repository permissions.' },
+          { status: 502, headers: { 'Cache-Control': 'private, no-store' } },
+        );
+      }
+
+      const payload: { repositories?: typeof allRepositories } = await githubResponse.json();
+      const batch = Array.isArray(payload.repositories) ? payload.repositories : [];
+      allRepositories.push(...batch);
+      if (batch.length < 100) break;
     }
 
-    const payload = await githubResponse.json();
-    const repositories = (payload.repositories || [])
-      .filter((repository: { private?: boolean }) => repository.private === false)
-      .map((repository: {
-        id: number;
-        full_name: string;
-        html_url: string;
-        description: string | null;
-        language: string | null;
-        stargazers_count: number;
-        default_branch: string;
-      }) => ({
+    const repositories = allRepositories
+      .filter((repository) => repository.private === false)
+      .map((repository) => ({
         id: repository.id,
         full_name: repository.full_name,
         html_url: repository.html_url,
@@ -68,7 +82,10 @@ export async function GET(request: NextRequest) {
         default_branch: repository.default_branch,
       }));
 
-    return NextResponse.json({ repositories, total_count: repositories.length });
+    return NextResponse.json(
+      { repositories, total_count: repositories.length, truncated: allRepositories.length === 1000 },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
   } catch {
     return NextResponse.json(
       { detail: 'Vercel Connect could not issue a GitHub app token. Confirm that github/killer exists and is attached to this Vercel project and environment.' },
