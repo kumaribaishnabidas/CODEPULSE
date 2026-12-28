@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../lib-api';
-import { filterWorkQueueGroups } from '../lib/work-queue-filter.mjs';
+import { countUniqueWorkItems, filterWorkQueueGroups } from '../lib/work-queue-filter.mjs';
 
 type QueueItem = {
   number: number;
@@ -83,6 +83,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
     [data, query, category],
   );
   const matchingEntries = filteredGroups.reduce((total, group) => total + group.items.length, 0);
+  const uniqueFlaggedItems = countUniqueWorkItems(groups);
 
   return (
     <section style={{ ...panel, marginTop: 18 }}>
@@ -98,6 +99,8 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
               ['Awaiting review', data.summary.pull_requests_awaiting_requested_reviewers],
               ['Stale issues', data.summary.stale_issues],
               ['Unassigned issues', data.summary.unassigned_issues],
+              ['Draft PRs', data.summary.draft_pull_requests],
+              ['Distinct items flagged', uniqueFlaggedItems],
             ].map(([label, count]) => <div key={label} style={{ background: '#0b1422', borderRadius: 12, padding: 13 }}>
               <div style={muted}>{label}</div>
               <div style={{ font: '700 23px Space Grotesk', marginTop: 7 }}>{count}</div>
