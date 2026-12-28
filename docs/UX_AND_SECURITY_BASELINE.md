@@ -84,3 +84,13 @@ Run this checklist for each feature and before production releases.
 - GitHub App import is read-only and public-repository-only in the current implementation.
 - Tier-based UI, referral workflows, autosave, live throttled telemetry, and advanced data-table filtering are deliberately deferred until there is a real product/API requirement.
 - Production security posture cannot be certified from source code alone; deployment configuration and runtime behavior must also be tested.
+
+## Inspiration and attribution
+
+The following creator references informed the checklist concepts. The implementation and wording in this repository are independently adapted to CODEPULSE's scope; no source video's transcript or graphic has been copied verbatim.
+
+- @buildinghappi — code cleanup and maintainability review after feature work.
+- @sohail_systems — SaaS interaction-pattern checklist.
+- @desidevstudio — planning artifacts: PRD, technical requirements, app flow, UI/UX brief, backend schema, and implementation plan.
+- @krishanu.builds — application security review checklist.
+- The supplied tool-stack and solo-founder tool graphics did not show a creator handle, so no attribution is asserted for those captures.
