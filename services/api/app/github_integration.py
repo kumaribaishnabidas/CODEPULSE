@@ -151,6 +151,8 @@ def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
         "login": row.github_login if row else None,
         "connected_at": row.connected_at if row else None,
         "last_synced_at": row.last_synced_at if row else None,
+        "last_attempted_at": row.last_attempted_at if row else None,
+        "last_sync_error": row.last_sync_error if row else None,
     }
 
 def access_token(row):
@@ -190,6 +192,19 @@ def validate_sync_repository_payload(items):
     return items
 
 
+def record_sync_failure(db: Session, connection_id: str, message: str) -> None:
+    """Persist a bounded diagnostic without changing the last successful sync time."""
+    try:
+        db.rollback()
+        row = db.get(GitHubConnection, connection_id)
+        if row:
+            row.last_attempted_at = datetime.now(timezone.utc)
+            row.last_sync_error = message[:500]
+            db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+
+
 def apply_repository_sync(db: Session, user: User, connection: GitHubConnection, items: list[dict]) -> dict:
     """Apply validated repository metadata and report actual row changes."""
     created = updated = unchanged = 0
@@ -210,6 +225,8 @@ def apply_repository_sync(db: Session, user: User, connection: GitHubConnection,
             db.add(Repository(user_id=user.id, github_repo_id=str(item["id"]), created_at=now, updated_at=now, **fields))
             created += 1
     connection.last_synced_at = now
+    connection.last_attempted_at = now
+    connection.last_sync_error = None
     commit_repository_changes(db)
     return {"synced": len(items), "created": created, "updated": updated, "unchanged": unchanged}
 
@@ -221,6 +238,10 @@ def sync_repositories(user: User = Depends(current_user), db: Session = Depends(
     if not connection:
         raise HTTPException(409, "Connect GitHub first")
     all_repos, page, token = [], 1, access_token(connection)
+    connection_id = connection.id
+    connection.last_attempted_at = datetime.now(timezone.utc)
+    connection.last_sync_error = None
+    db.commit()
     try:
         while page <= 10:
             response = httpx.get(f"{API}/users/{connection.github_login}/repos", params={"type": "public", "sort": "updated", "per_page": 100, "page": page}, headers=headers(token), timeout=20)
@@ -240,14 +261,23 @@ def sync_repositories(user: User = Depends(current_user), db: Session = Depends(
                 422,
                 "Repository synchronization reached its 1,000-repository safety limit. Narrow the GitHub account or use a smaller import.",
             )
-    except HTTPException:
+    except HTTPException as exc:
+        record_sync_failure(db, connection_id, str(exc.detail))
         raise
     except httpx.HTTPError:
-        raise HTTPException(502, "GitHub repository synchronization failed")
+        message = "GitHub repository synchronization failed"
+        record_sync_failure(db, connection_id, message)
+        raise HTTPException(502, message)
     except ValueError:
-        raise HTTPException(502, "GitHub returned an unreadable repository response.")
-    all_repos = validate_sync_repository_payload(all_repos)
-    return apply_repository_sync(db, user, connection, all_repos)
+        message = "GitHub returned an unreadable repository response."
+        record_sync_failure(db, connection_id, message)
+        raise HTTPException(502, message)
+    try:
+        all_repos = validate_sync_repository_payload(all_repos)
+        return apply_repository_sync(db, user, connection, all_repos)
+    except HTTPException as exc:
+        record_sync_failure(db, connection_id, str(exc.detail))
+        raise
 
 @router.get("/repositories")
 def repositories(user: User = Depends(current_user), db: Session = Depends(get_db)):
