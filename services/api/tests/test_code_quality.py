@@ -145,3 +145,25 @@ const active = async (
     assert result["max_function_lines"] == 3
     assert result["average_function_lines"] == 2
 
+
+
+
+def test_language_profiles_aggregate_repository_source_metrics():
+    from app.code_quality import _language_profiles
+
+    profiles = _language_profiles([
+        {"language": "py", "lines": 120, "functions": 8, "long_functions": 1, "long_file": False, "todo_markers": 2},
+        {"language": "ts", "lines": 240, "functions": 5, "long_functions": 0, "long_file": True, "todo_markers": 1},
+        {"language": "py", "lines": 80, "functions": 3, "long_functions": 2, "long_file": True, "todo_markers": 4},
+    ])
+
+    assert profiles == [
+        {"language": "ts", "files": 1, "total_lines": 240, "functions": 5, "long_functions": 0, "long_files": 1, "todo_markers": 1},
+        {"language": "py", "files": 2, "total_lines": 200, "functions": 11, "long_functions": 3, "long_files": 1, "todo_markers": 6},
+    ]
+
+
+def test_language_profiles_returns_empty_list_without_files():
+    from app.code_quality import _language_profiles
+
+    assert _language_profiles([]) == []
