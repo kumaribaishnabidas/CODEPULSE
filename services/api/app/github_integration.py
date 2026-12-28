@@ -1,18 +1,18 @@
 """Read-only GitHub OAuth integration for public repository metadata."""
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query
 from fastapi.responses import RedirectResponse
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from .auth import current_user
 from .config import settings
 from .database import get_db
-from .models import GitHubConnection, Repository, User
+from .models import GitHubConnection, GitHubOAuthState, Repository, User
 from .rate_limit import rate_limit_auth_endpoint
 
 router = APIRouter(prefix="/api/v1/integrations/github", tags=["GitHub integration"])
@@ -35,11 +35,35 @@ def headers(token):
         result["Authorization"] = f"Bearer {token}"
     return result
 
+def consume_oauth_state(db: Session, nonce: str, user_id: str) -> bool:
+    """Atomically consume a valid OAuth nonce once across all API workers."""
+    now = datetime.now(timezone.utc)
+    result = db.execute(
+        update(GitHubOAuthState)
+        .where(
+            GitHubOAuthState.nonce == nonce,
+            GitHubOAuthState.user_id == user_id,
+            GitHubOAuthState.expires_at > now,
+            GitHubOAuthState.consumed_at.is_(None),
+        )
+        .values(consumed_at=now)
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        return False
+    db.commit()
+    return True
+
+
 @router.get("/connect", dependencies=[Depends(rate_limit_auth_endpoint("github_connect", 20, 60))])
-def connect(user: User = Depends(current_user)):
+def connect(user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not settings.github_client_id:
         raise HTTPException(503, "GitHub OAuth is not configured")
-    state = serializer().dumps({"user_id": user.id, "nonce": secrets.token_urlsafe(24)})
+    nonce = secrets.token_urlsafe(24)
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    db.add(GitHubOAuthState(nonce=nonce, user_id=user.id, expires_at=expires_at))
+    db.commit()
+    state = serializer().dumps({"user_id": user.id, "nonce": nonce})
     params = {"client_id": settings.github_client_id, "redirect_uri": settings.github_callback_url, "scope": "read:user user:email", "state": state}
     return {"authorization_url": "https://github.com/login/oauth/authorize?" + urlencode(params)}
 
@@ -49,7 +73,11 @@ def callback(code: str = Query(...), state: str = Query(...), db: Session = Depe
         payload = serializer().loads(state, max_age=600)
     except (BadSignature, SignatureExpired):
         raise HTTPException(400, "Invalid or expired OAuth state")
-    user = db.get(User, payload.get("user_id"))
+    if not isinstance(payload, dict) or not isinstance(payload.get("user_id"), str) or not isinstance(payload.get("nonce"), str):
+        raise HTTPException(400, "Invalid or expired OAuth state")
+    if not consume_oauth_state(db, payload["nonce"], payload["user_id"]):
+        raise HTTPException(400, "Invalid, expired, or already used OAuth state")
+    user = db.get(User, payload["user_id"])
     if not user or not user.is_active:
         raise HTTPException(400, "Initiating account is unavailable")
     try:
