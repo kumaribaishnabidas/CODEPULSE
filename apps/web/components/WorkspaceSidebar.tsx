@@ -3,7 +3,7 @@ type WorkspaceSidebarProps = { active: 'dashboard' | 'activity' | 'compare' | 'i
 export default function WorkspaceSidebar({ active }: WorkspaceSidebarProps) {
   return (
     <aside className="workspace-sidebar" aria-label="Workspace navigation">
-      <a className="brand" href="/" aria-label="CODEPULSE home">CODE<span>PULSE</span><i className="brand-mark" /></a>
+      <a className="brand" href="/" aria-label="CODEPULSE home"><img className="brand-logo" src="/brand/codepulse-mark.svg" alt="" /><span className="brand-wordmark">CODE<span>PULSE</span></span></a>
       <div className="workspace-label">WORKSPACE</div>
       <nav className="workspace-nav">
         <a className={active === 'dashboard' ? 'active' : ''} href="/dashboard"><span aria-hidden="true">▦</span> Overview</a>
