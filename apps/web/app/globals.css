@@ -269,3 +269,11 @@ button,select{color:inherit}
 .activity-results-count{margin:12px 0;color:#8294ad;font-size:11px;letter-spacing:.25px}
 @media(max-width:720px){.activity-list-heading{align-items:flex-start;flex-direction:column;gap:14px}.activity-filter-group{justify-content:flex-start;width:100%}}
 @media(max-width:460px){.activity-filter-group{display:grid;grid-template-columns:1fr 1fr;width:100%}.activity-filter-group .activity-filter:last-child{grid-column:1/-1}.activity-filter-group select{width:100%}}
+
+
+/* Official CODEPULSE black / navy brand assets */
+.brand{gap:10px}
+.brand-logo{display:block;width:42px;height:36px;object-fit:contain;background:#fff;border-radius:4px;flex:0 0 auto}
+.brand-wordmark{color:#f5f7fb;letter-spacing:-1px}
+.brand-wordmark span{color:#9fb4d8}
+.landing-footer .brand-logo{width:36px;height:31px}
