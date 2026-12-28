@@ -23,9 +23,7 @@ export default function Integrations() {
   async function loadInstalledRepos(){
     setAppBusy(true);setAppError('');
     try{
-      const access=sessionStorage.getItem('cp_access');
-      if(!access)throw new Error('Sign in to view GitHub App repositories.');
-      const response=await fetch('/connect/github/repositories',{headers:{Authorization:`Bearer ${access}`}});
+      const response=await authenticatedFetch('/connect/github/repositories');
       const data=await response.json();
       if(!response.ok)throw new Error(data.detail||'Unable to load GitHub App repositories.');
       setInstalledRepos(data.repositories||[]);
