@@ -11,14 +11,14 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .auth import current_user
 from .database import get_db
 from .github_integration import API, repository_access_token, headers
-from .models import GitHubConnection, Repository, User
+from .models import GitHubConnection, Repository, SourceQualitySnapshot, User
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["code quality"])
 
@@ -479,7 +479,7 @@ def repository_code_quality(
 
     languages = Counter(report["language"] for report in reports)
     parsed_python = [r for r in reports if r["language"] == "py" and r["parse_error"] is None]
-    return {
+    result = {
         "repository": repository.full_name,
         "branch": repository.default_branch,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -536,4 +536,55 @@ def repository_code_quality(
                 "JavaScript and TypeScript function detection is heuristic and does not calculate cyclomatic complexity.",
             ],
         },
+    }
+
+    db.add(SourceQualitySnapshot(
+        repository_id=repository.id,
+        user_id=user.id,
+        captured_at=datetime.fromisoformat(result["generated_at"]),
+        summary=result["summary"],
+        maintenance_health=result["maintenance_health"],
+        language_profiles=result["language_profiles"],
+    ))
+    db.commit()
+    return result
+
+
+@router.get("/{repository_id}/code-quality/snapshots")
+def repository_source_quality_snapshots(
+    repository_id: str,
+    limit: int = Query(default=12, ge=1, le=100),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    repository = db.scalar(
+        select(Repository).where(
+            Repository.id == repository_id,
+            Repository.user_id == user.id,
+        )
+    )
+    if not repository:
+        raise HTTPException(404, "Repository not found in this workspace")
+
+    snapshots = db.scalars(
+        select(SourceQualitySnapshot)
+        .where(
+            SourceQualitySnapshot.repository_id == repository.id,
+            SourceQualitySnapshot.user_id == user.id,
+        )
+        .order_by(SourceQualitySnapshot.captured_at.desc())
+        .limit(limit)
+    ).all()
+    return {
+        "repository_id": repository.id,
+        "snapshots": [
+            {
+                "id": snapshot.id,
+                "captured_at": snapshot.captured_at.isoformat(),
+                "summary": snapshot.summary,
+                "maintenance_health": snapshot.maintenance_health,
+                "language_profiles": snapshot.language_profiles,
+            }
+            for snapshot in snapshots
+        ],
     }
