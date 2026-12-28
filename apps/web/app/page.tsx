@@ -60,6 +60,18 @@ export default function Home() {
 
     <section id="principles" className="principles-section"><div className="principle-mark">“</div><div><div className="eyebrow">A MORE RESPONSIBLE WAY TO READ ENGINEERING DATA</div><h2>Activity is a signal.<br/><span>Not a performance score.</span></h2><p>Commit counts alone cannot explain engineering impact. CODEPULSE presents observable repository events and explains how its metrics are calculated, so teams can use data as context for better conversations — not as a substitute for judgment.</p></div></section>
 
-    <footer className="landing-footer"><a className="brand" href="/">CODE<span>PULSE</span></a><span>Developer intelligence, grounded in real repository data.</span><div><a href="/login">Sign in</a><a href="/register">Create workspace</a></div></footer>
+    <section id="faq" className="faq-section" aria-labelledby="faq-title">
+      <div className="eyebrow">COMMON QUESTIONS</div>
+      <h2 id="faq-title">Know what the signals mean.</h2>
+      <div className="faq-list">
+        <details><summary>Does CODEPULSE measure individual developer productivity?</summary><p>No. It reports repository events and workflow timings as context. It does not calculate individual productivity, effort, or skill scores.</p></details>
+        <details><summary>Does CODEPULSE change my GitHub repositories?</summary><p>The current integrations are designed for read-only repository metadata and activity. CODEPULSE does not create commits, issues, pull requests, or modify repository content.</p></details>
+        <details><summary>Are the source-quality results a security audit?</summary><p>No. Source inspection is bounded to an eligible file sample and uses lightweight metrics and heuristics. It does not execute code or replace a full parser, linter, or security review.</p></details>
+        <details><summary>Is repository activity continuously streamed?</summary><p>No. The dashboard requests current GitHub data when the workspace loads or a user refreshes it. Historical snapshots are recorded after successful analyses.</p></details>
+        <details><summary>Can I analyze private repositories?</summary><p>The GitHub App import flow currently imports public repositories. Private repository access requires the personal GitHub OAuth path and must be enabled with the required deployment configuration and permissions.</p></details>
+      </div>
+    </section>
+
+    <footer className="landing-footer"><div><a className="brand" href="/">CODE<span>PULSE</span></a><span>Developer intelligence, grounded in real repository data.</span></div><div className="footer-links"><a href="#faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/kumaribaishnabidas/CODEPULSE">GitHub</a><a href="/login">Sign in</a></div></footer>
   </main>;
 }
