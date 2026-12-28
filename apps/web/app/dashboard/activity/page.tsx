@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import WorkspaceSidebar from '../../../components/WorkspaceSidebar';
 import { authenticatedFetch } from '../../../lib-api';
@@ -80,6 +80,9 @@ export default function ActivityTimelinePage() {
   const [activity, setActivity] = useState<ActivityResponse | null>(null);
   const [filter, setFilter] = useState('all');
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [windowDays, setWindowDays] = useState('90');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const activityRequestId = useRef(0);
   const [loadingRepos, setLoadingRepos] = useState(true);
   const [loadingActivity, setLoadingActivity] = useState(false);
   const [error, setError] = useState('');
@@ -93,15 +96,18 @@ export default function ActivityTimelinePage() {
 
   const loadActivity = useCallback(async (repositoryId: string) => {
     if (!repositoryId) return;
+    const requestId = ++activityRequestId.current;
     setLoadingActivity(true);
     setError('');
     try {
       const result = await request('/repositories/' + encodeURIComponent(repositoryId) + '/activity');
+      if (requestId !== activityRequestId.current) return;
       setActivity(result);
     } catch (cause) {
+      if (requestId !== activityRequestId.current) return;
       setError(cause instanceof Error ? cause.message : 'Could not load repository activity.');
     } finally {
-      setLoadingActivity(false);
+      if (requestId === activityRequestId.current) setLoadingActivity(false);
     }
   }, [request]);
 
@@ -125,8 +131,19 @@ export default function ActivityTimelinePage() {
 
   const filteredEvents = useMemo(() => {
     if (!activity) return [];
-    return filter === 'all' ? activity.events : activity.events.filter(event => event.type === filter);
-  }, [activity, filter]);
+    const generatedAt = new Date(activity.generated_at).getTime();
+    const cutoff = generatedAt - Number(windowDays) * 24 * 60 * 60 * 1000;
+    return activity.events
+      .filter(event => filter === 'all' || event.type === filter)
+      .filter(event => {
+        const occurredAt = new Date(event.occurred_at).getTime();
+        return !Number.isNaN(occurredAt) && occurredAt >= cutoff;
+      })
+      .sort((a, b) => {
+        const difference = new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime();
+        return sortOrder === 'newest' ? -difference : difference;
+      });
+  }, [activity, filter, sortOrder, windowDays]);
   const selectedEvent = filteredEvents.find(event => event.id === selectedEventId) ?? null;
 
   const onRepositoryChange = (id: string) => {
@@ -176,16 +193,32 @@ export default function ActivityTimelinePage() {
           <section style={{ ...panel, marginTop: 18 }}>
             <div className="activity-list-heading">
               <div><h2 style={{ margin: 0 }}>Recent events</h2><p style={muted}>{activity.repository} · generated {formatDate(activity.generated_at)}</p></div>
-              <label className="activity-filter">Show
-                <select value={filter} onChange={event => setFilter(event.target.value)}>
-                  <option value="all">All events</option>
-                  <option value="commit">Commits</option>
-                  <option value="pull_request">Pull requests</option>
-                  <option value="issue">Issues</option>
-                  <option value="analysis_snapshot">Analysis snapshots</option>
-                </select>
-              </label>
+              <div className="activity-filter-group">
+                <label className="activity-filter">Type
+                  <select value={filter} onChange={event => setFilter(event.target.value)}>
+                    <option value="all">All events</option>
+                    <option value="commit">Commits</option>
+                    <option value="pull_request">Pull requests</option>
+                    <option value="issue">Issues</option>
+                    <option value="analysis_snapshot">Analysis snapshots</option>
+                  </select>
+                </label>
+                <label className="activity-filter">Period
+                  <select value={windowDays} onChange={event => setWindowDays(event.target.value)}>
+                    <option value="7">Last 7 days</option>
+                    <option value="30">Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                  </select>
+                </label>
+                <label className="activity-filter">Order
+                  <select value={sortOrder} onChange={event => setSortOrder(event.target.value as 'newest' | 'oldest')}>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                  </select>
+                </label>
+              </div>
             </div>
+            <p className="activity-results-count" role="status">{filteredEvents.length} events · {windowDays}-day window</p>
             {loadingActivity ? <p role="status">Loading timeline…</p> : filteredEvents.length === 0 ? (
               <div className="activity-empty" role="status">No events match this filter in the selected time window.</div>
             ) : (
