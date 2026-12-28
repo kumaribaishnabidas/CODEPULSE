@@ -161,7 +161,8 @@ export default function Dashboard() {
                 <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)}</td>
               </tr>)}</tbody>
             </table>
-          </div>}
+            </div>
+          </>}
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap'}}>
