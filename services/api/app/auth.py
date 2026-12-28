@@ -103,6 +103,21 @@ def refresh(data: RefreshIn, db: Session = Depends(get_db)):
     db.commit()
     return issue_tokens(user, db)
 
+@router.post("/logout-all", status_code=204)
+def logout_all(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Revoke every refresh session belonging to the authenticated user."""
+    db.execute(
+        update(AuthSession)
+        .where(
+            AuthSession.user_id == user.id,
+            AuthSession.revoked.is_(False),
+        )
+        .values(revoked=True)
+    )
+    db.commit()
+    return None
+
+
 @router.post("/logout", status_code=204)
 def logout(data: RefreshIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
     try:
