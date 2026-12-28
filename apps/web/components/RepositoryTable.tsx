@@ -82,10 +82,10 @@ export default function RepositoryTable({
         <table className="repository-table">
           <thead><tr>
             {onSelectionChange && <th className="selection-cell"><input ref={selectAllRef} type="checkbox" aria-label="Select all visible repositories" checked={allVisibleSelected} onChange={(event) => toggleVisible(event.target.checked)} /></th>}
-            <th aria-sort={sortBy === 'name' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" onClick={() => toggleSort('name')}>Repository {sortBy === 'name' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
+            <th aria-sort={sortBy === 'name' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" aria-label={"Sort repositories by name"} onClick={() => toggleSort('name')}>Repository {sortBy === 'name' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
             <th>Language</th>
-            <th aria-sort={sortBy === 'stars' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" onClick={() => toggleSort('stars')}>Stars {sortBy === 'stars' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
-            <th aria-sort={sortBy === 'forks' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" onClick={() => toggleSort('forks')}>Forks {sortBy === 'forks' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
+            <th aria-sort={sortBy === 'stars' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" aria-label={"Sort repositories by stars"} onClick={() => toggleSort('stars')}>Stars {sortBy === 'stars' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
+            <th aria-sort={sortBy === 'forks' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" aria-label={"Sort repositories by forks"} onClick={() => toggleSort('forks')}>Forks {sortBy === 'forks' ? (direction === 'asc' ? '↑' : '↓') : ''}</button></th>
           </tr></thead>
           <tbody>
             {visible.map((repo) => <tr key={repo.id}>
@@ -97,7 +97,7 @@ export default function RepositoryTable({
           </tbody>
         </table>
       </div>
-      {onSelectionChange && <p className="repository-table-footnote">{selectedIds.length} selected · maximum {selectionLimit}. Select all applies to the filtered rows.{selectedIds.length >= selectionLimit ? ' Selection limit reached.' : ''}</p>}
+      {onSelectionChange && <p className="repository-table-footnote" role="status" aria-live="polite">{selectedIds.length} selected · maximum {selectionLimit}. Select all applies to the filtered rows.{selectedIds.length >= selectionLimit ? ' Selection limit reached.' : ''}</p>}
     </section>
   );
 }
