@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
 import WorkQueuePanel from '../../components/WorkQueuePanel';
+import { authenticatedFetch } from '../../lib-api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
@@ -23,11 +24,8 @@ export default function Dashboard() {
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
-  const token=()=>sessionStorage.getItem('cp_access');
   const api=useCallback(async(path:string)=>{
-    const access=token();
-    if(!access){window.location.href='/login';throw new Error('Sign in to continue.');}
-    const response=await fetch(`${API}${path}`,{headers:{Authorization:`Bearer ${access}`}});
+    const response=await authenticatedFetch(path);
     const data=await response.json();
     if(!response.ok)throw new Error(data.detail||'Request failed');
     return data;
