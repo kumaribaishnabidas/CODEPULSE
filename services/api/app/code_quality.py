@@ -149,6 +149,99 @@ def analyze_source(path: str, source: str) -> dict:
     return result
 
 
+
+def calculate_maintenance_score(summary: dict, files_analyzed: int) -> dict:
+    """Return an explainable heuristic index from measured source indicators.
+
+    This is a bounded maintenance-signal index, not an industry-standard quality
+    rating. Factors with no applicable data are excluded and remaining weights
+    are normalized, so repositories without Python are not penalized for that.
+    """
+    if files_analyzed <= 0:
+        return {
+            "score": None,
+            "band": "Insufficient data",
+            "factors": [],
+            "method": "Weighted penalty index; available factor weights are normalized to 100.",
+        }
+
+    factors = []
+
+    def add_factor(key, label, observed, weight, threshold, penalty_ratio, available=True):
+        if not available:
+            return
+        penalty = round(weight * min(max(penalty_ratio, 0), 1), 2)
+        factors.append({
+            "key": key,
+            "label": label,
+            "observed": observed,
+            "weight": weight,
+            "penalty": penalty,
+            "threshold": threshold,
+        })
+
+    long_file_rate = summary.get("long_files", 0) / files_analyzed
+    add_factor(
+        "long_files", "Files over 500 lines",
+        f"{summary.get('long_files', 0)} / {files_analyzed} files", 15,
+        "25% of analyzed files", long_file_rate / 0.25,
+    )
+
+    total_functions = summary.get("functions", 0)
+    long_function_rate = summary.get("long_functions", 0) / max(total_functions, 1)
+    add_factor(
+        "long_functions", "Functions over 50 lines",
+        f"{summary.get('long_functions', 0)} / {total_functions} detected functions", 25,
+        "25% of detected functions", long_function_rate / 0.25,
+        available=total_functions > 0,
+    )
+
+    total_lines = summary.get("total_lines", 0)
+    todo_density = summary.get("todo_markers", 0) * 1000 / max(total_lines, 1)
+    add_factor(
+        "todo_density", "TODO / FIXME / XXX marker density",
+        f"{todo_density:.2f} per 1,000 lines", 10,
+        "10 markers per 1,000 lines", todo_density / 10,
+    )
+
+    python_files = summary.get("python_files", 0)
+    parse_errors = summary.get("python_parse_errors", 0)
+    parse_error_rate = parse_errors / max(python_files, 1)
+    add_factor(
+        "python_parse_errors", "Python files with syntax errors",
+        f"{parse_errors} / {python_files} Python files", 25,
+        "20% of analyzed Python files", parse_error_rate / 0.20,
+        available=python_files > 0,
+    )
+
+    average_complexity = summary.get("average_python_function_complexity")
+    python_functions = summary.get("python_functions", 0)
+    add_factor(
+        "python_complexity", "Average Python decision-point complexity",
+        average_complexity, 25, "Average complexity of 10 or higher",
+        (max((average_complexity or 1) - 1, 0) / 9),
+        available=python_functions > 0 and average_complexity is not None,
+    )
+
+    active_weight = sum(factor["weight"] for factor in factors)
+    total_penalty = sum(factor["penalty"] for factor in factors)
+    score = max(0, min(100, round(100 - (total_penalty / active_weight * 100))))
+    if score >= 85:
+        band = "Strong"
+    elif score >= 70:
+        band = "Moderate"
+    elif score >= 50:
+        band = "Needs attention"
+    else:
+        band = "High attention"
+
+    return {
+        "score": score,
+        "band": band,
+        "factors": factors,
+        "method": "100 minus the weighted average of capped factor penalties; active weights are normalized to 100.",
+    }
+
 def _github_get(client: httpx.Client, url: str, token: str, params: dict | None = None):
     response = client.get(url, headers=headers(token), params=params)
     if response.status_code == 401:
@@ -227,16 +320,36 @@ def repository_code_quality(
             "total_lines": sum(r["lines"] for r in reports),
             "long_files": sum(r["long_file"] for r in reports),
             "todo_markers": sum(r["todo_markers"] for r in reports),
+            "functions": sum(r["functions"] for r in reports),
             "long_functions": sum(r["long_functions"] for r in reports),
+            "python_files": sum(r["language"] == "py" for r in reports),
+            "python_functions": sum(r["functions"] for r in parsed_python),
             "python_parse_errors": sum(bool(r["parse_error"]) for r in reports if r["language"] == "py"),
             "average_python_function_complexity": round(
                 sum((r["average_function_complexity"] or 0) * r["functions"] for r in parsed_python)
                 / max(1, sum(r["functions"] for r in parsed_python)), 2
-            ) if any(r["functions"] for r in parsed_python) else 0,
+            ) if any(r["functions"] for r in parsed_python) else None,
             "max_python_function_complexity": max((r["max_function_complexity"] or 0 for r in parsed_python), default=0),
         },
         "languages": dict(languages),
         "files": reports,
+        "maintenance_health": calculate_maintenance_score(
+            {
+                "long_files": sum(r["long_file"] for r in reports),
+                "long_functions": sum(r["long_functions"] for r in reports),
+                "functions": sum(r["functions"] for r in reports),
+                "todo_markers": sum(r["todo_markers"] for r in reports),
+                "total_lines": sum(r["lines"] for r in reports),
+                "python_files": sum(r["language"] == "py" for r in reports),
+                "python_parse_errors": sum(bool(r["parse_error"]) for r in reports if r["language"] == "py"),
+                "python_functions": sum(r["functions"] for r in parsed_python),
+                "average_python_function_complexity": round(
+                    sum((r["average_function_complexity"] or 0) * r["functions"] for r in parsed_python)
+                    / max(1, sum(r["functions"] for r in parsed_python)), 2
+                ) if any(r["functions"] for r in parsed_python) else None,
+            },
+            len(reports),
+        ),
         "methodology": {
             "python_complexity": "AST-based decision-point count; baseline 1 per function",
             "javascript_typescript": "Conservative line-pattern function-length estimate only",
