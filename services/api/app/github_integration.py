@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlencode
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query
 from fastapi.responses import RedirectResponse
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import select
@@ -125,3 +125,120 @@ def disconnect(user: User = Depends(current_user), db: Session = Depends(get_db)
         db.delete(row)
         db.execute(Repository.__table__.delete().where(Repository.user_id == user.id))
         db.commit()
+
+
+def _installation_repositories(token: str) -> list[dict]:
+    """Return repositories visible to the configured GitHub App installation."""
+    repositories: list[dict] = []
+    try:
+        with httpx.Client(timeout=20) as client:
+            for page in range(1, 11):
+                response = client.get(
+                    f"{API}/installation/repositories",
+                    params={"per_page": 100, "page": page},
+                    headers=headers(token),
+                )
+                if response.status_code in (401, 403, 404):
+                    raise HTTPException(
+                        502,
+                        "GitHub App token is invalid or lacks installation repository access.",
+                    )
+                response.raise_for_status()
+                batch = response.json().get("repositories", [])
+                if not isinstance(batch, list):
+                    raise HTTPException(502, "GitHub returned an invalid repository list.")
+                repositories.extend(batch)
+                if len(batch) < 100:
+                    break
+    except HTTPException:
+        raise
+    except httpx.HTTPError:
+        raise HTTPException(502, "Could not verify repositories with the GitHub App installation.")
+    return repositories
+
+
+def _public_selected_repositories(available: list[dict], requested_ids: list[int]) -> list[dict]:
+    """Only allow selected numeric IDs returned by the installation endpoint and marked public."""
+    if not requested_ids or len(requested_ids) > 100:
+        raise HTTPException(422, "Select between 1 and 100 repositories per import.")
+    if any(not isinstance(repo_id, int) or isinstance(repo_id, bool) or repo_id <= 0 for repo_id in requested_ids):
+        raise HTTPException(422, "Repository IDs must be positive integers.")
+    if len(set(requested_ids)) != len(requested_ids):
+        raise HTTPException(422, "Duplicate repository IDs are not allowed.")
+    by_id = {
+        item.get("id"): item
+        for item in available
+        if item.get("private") is False and isinstance(item.get("id"), int)
+    }
+    missing = [repo_id for repo_id in requested_ids if repo_id not in by_id]
+    if missing:
+        raise HTTPException(404, "One or more selected public repositories are not available to this GitHub App installation.")
+    return [by_id[repo_id] for repo_id in requested_ids]
+
+
+@router.post("/app-import")
+def import_app_repositories(
+    repository_ids: list[int] = Body(..., embed=True),
+    app_token: str | None = Header(default=None, alias="X-GitHub-App-Token"),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    """Import selected public repositories from the Vercel Connect GitHub App installation."""
+    if not app_token or len(app_token) > 4096:
+        raise HTTPException(401, "A verified GitHub App installation token is required.")
+    available = _installation_repositories(app_token)
+    selected = _public_selected_repositories(available, repository_ids)
+
+    imported = 0
+    updated = 0
+    now = datetime.now(timezone.utc)
+    for item in selected:
+        github_repo_id = str(item["id"])
+        row = db.scalar(
+            select(Repository).where(
+                Repository.user_id == user.id,
+                Repository.github_repo_id == github_repo_id,
+            )
+        )
+        fields = {
+            "name": item["name"],
+            "full_name": item["full_name"],
+            "description": item.get("description"),
+            "html_url": item["html_url"],
+            "default_branch": item.get("default_branch") or "main",
+            "is_private": False,
+            "stars": int(item.get("stargazers_count") or 0),
+            "forks": int(item.get("forks_count") or 0),
+            "language": item.get("language"),
+        }
+        if row:
+            for key, value in fields.items():
+                setattr(row, key, value)
+            row.updated_at = now
+            updated += 1
+        else:
+            db.add(
+                Repository(
+                    user_id=user.id,
+                    github_repo_id=github_repo_id,
+                    created_at=now,
+                    updated_at=now,
+                    **fields,
+                )
+            )
+            imported += 1
+
+    db.commit()
+    return {
+        "imported": imported,
+        "updated": updated,
+        "total_selected": len(selected),
+        "repositories": [
+            {
+                "github_repo_id": str(item["id"]),
+                "full_name": item["full_name"],
+                "html_url": item["html_url"],
+            }
+            for item in selected
+        ],
+    }
