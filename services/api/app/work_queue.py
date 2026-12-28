@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .auth import current_user
 from .database import get_db
-from .github_integration import API, access_token, headers
+from .github_integration import API, repository_access_token, headers
 from .models import GitHubConnection, Repository, User
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["repository work queue"])
@@ -127,10 +127,7 @@ def repository_work_queue(
     if not repository:
         raise HTTPException(404, "Repository not found in this workspace")
     connection = db.scalar(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
-    if not connection:
-        raise HTTPException(409, "Connect GitHub before requesting the repository work queue")
-
-    token = access_token(connection)
+    token = repository_access_token(connection, repository)
     base = f"{API}/repos/{quote(repository.full_name, safe='/')}"
     try:
         with httpx.Client(timeout=20) as client:
