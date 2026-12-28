@@ -45,6 +45,8 @@ class GitHubConnection(Base):
     scopes: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_sync_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
 class Repository(Base):
     __tablename__ = "repositories"
