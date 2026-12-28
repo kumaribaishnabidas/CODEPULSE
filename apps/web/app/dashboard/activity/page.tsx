@@ -5,6 +5,7 @@ import type { CSSProperties } from 'react';
 import WorkspaceSidebar from '../../../components/WorkspaceSidebar';
 import { authenticatedFetch } from '../../../lib-api';
 import { filterAndSortActivityEvents } from '../../../lib/activity-timeline.mjs';
+import { serializeActivityEventsCsv } from '../../../lib/activity-csv.mjs';
 
 type Repository = { id: string; full_name: string };
 type ActivityEvent = {
@@ -140,6 +141,21 @@ export default function ActivityTimelinePage() {
     : [], [activity, filter, sortOrder, windowDays]);
   const selectedEvent = filteredEvents.find(event => event.id === selectedEventId) ?? null;
 
+  const exportFilteredEvents = () => {
+    if (!activity || filteredEvents.length === 0) return;
+    const csv = serializeActivityEventsCsv(filteredEvents);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const repositoryName = activity.repository.replace(/[^a-z0-9._-]+/gi, '-');
+    link.href = url;
+    link.download = `codepulse-${repositoryName}-activity-${activity.generated_at.slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const onRepositoryChange = (id: string) => {
     setSelected(id);
     setActivity(null);
@@ -188,6 +204,10 @@ export default function ActivityTimelinePage() {
             <div className="activity-list-heading">
               <div><h2 style={{ margin: 0 }}>Recent events</h2><p style={muted}>{activity.repository} · generated {formatDate(activity.generated_at)}</p></div>
               <div className="activity-filter-group">
+                <button className="btn ghost" type="button" onClick={exportFilteredEvents}
+                  disabled={filteredEvents.length === 0 || loadingActivity}>
+                  Export filtered CSV
+                </button>
                 <label className="activity-filter">Type
                   <select value={filter} onChange={event => setFilter(event.target.value)}>
                     <option value="all">All events</option>
