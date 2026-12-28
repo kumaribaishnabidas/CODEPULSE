@@ -68,6 +68,7 @@ export default function Dashboard() {
     const requestId=++insightsRequest.current;
     if(activeInsightsRepo.current!==id){
       activeInsightsRepo.current=id;
+      setActivityQuery('');
       setInsights(null);setSnapshots([]);setSnapshotError('');setQuality(null);setQualityError('');setQualitySnapshots([]);setQualitySnapshotError('');
     }
     if(!id){setInsights(null);setSnapshots([]);setQuality(null);setQualitySnapshots([]);setRefreshing(false);return;}
@@ -136,7 +137,7 @@ export default function Dashboard() {
     {loading?<DashboardSkeleton />:repos.length===0?<section className="panel"><div className="eyebrow">WORKSPACE SETUP</div><h2>No repositories connected yet</h2><p className="muted">Connect GitHub and import repositories to start exploring activity, collaboration and maintenance signals grounded in source data.</p>{error&&<div className="notice" role="alert">{error} <button className="btn ghost" onClick={()=>window.location.reload()}>Retry workspace</button></div>}<div style={{display:'flex',gap:10,flexWrap:'wrap'}}><a className="btn" href="/settings/integrations">Connect GitHub</a><a className="btn ghost" href="/login">Return to sign in</a></div></section>:<>
       <section className="panel" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
         <div><div className="eyebrow">ACTIVE REPOSITORY</div><div style={{font:'600 20px Space Grotesk',marginTop:8}}>{repos.find(r=>r.id===selected)?.full_name||'Select a repository'}</div><p style={small}>{repos.find(r=>r.id===selected)?.description||'Live repository signals'}</p></div>
-        <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><select aria-label="Select repository" value={selected} onChange={e=>{setSelected(e.target.value);loadInsights(e.target.value);}} style={{background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:9,padding:12,maxWidth:280}}>{repos.map(r=><option value={r.id} key={r.id}>{r.full_name}</option>)}</select><button className="btn" disabled={refreshing} onClick={()=>loadInsights(selected)}>{refreshing?'Refreshing…':'Refresh insights'}</button></div>
+        <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><select aria-label="Select repository" value={selected} onChange={e=>{setSelected(e.target.value);loadInsights(e.target.value);}} style={{background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:9,padding:12,maxWidth:280}}>{repos.map(r=><option value={r.id} key={r.id}>{r.full_name}</option>)}</select><button className="btn" disabled={refreshing} aria-busy={refreshing} onClick={()=>loadInsights(selected)}>{refreshing?'Refreshing…':'Refresh insights'}</button></div>
       </section>
       {error&&<div className="notice" role="alert" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><span>{error}</span><button className="btn ghost" disabled={refreshing} onClick={()=>loadInsights(selected)}>Retry insights</button></div>}
       {insights&&<><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,margin:'24px 0 12px',flexWrap:'wrap'}}><h2 style={{font:'600 22px Space Grotesk'}}>Repository signals</h2><span style={small}>30-day window · refreshed {date(insights.generated_at)}</span></div>
@@ -200,7 +201,7 @@ export default function Dashboard() {
             <div><h2 style={{font:'600 20px Space Grotesk',margin:'0 0 5px'}}>Recent repository activity</h2><p style={small}>Search commit messages, pull requests, issues and authors.</p></div>
             <label className="repository-search" style={{maxWidth:360,flex:'1 1 240px'}}>
               <span aria-hidden="true">⌕</span>
-              <input value={activityQuery} onChange={event=>setActivityQuery(event.target.value)} placeholder="Filter recent activity…" aria-label="Filter recent repository activity" />
+              <input type="search" value={activityQuery} onChange={event=>setActivityQuery(event.target.value)} placeholder="Filter recent activity…" aria-label="Filter recent repository activity" aria-keyshortcuts="Escape" />
             </label>
           </div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:16,marginTop:12}}>
