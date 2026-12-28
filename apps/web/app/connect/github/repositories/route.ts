@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       subject: { type: 'app' },
     });
 
-    const githubResponse = await fetch(`${GITHUB_API}/installation/repositories`, {
+    const githubResponse = await fetch(`${GITHUB_API}/installation/repositories?per_page=100`, {
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${installationToken}`,
