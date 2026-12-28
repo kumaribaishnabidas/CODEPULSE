@@ -9,7 +9,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .nav{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brand{font:700 23px system-ui;letter-spacing:-1px;display:inline-flex;align-items:center;gap:9px}
 .brand span{color:var(--mint)}
-.brand-mark{width:8px;height:8px;border-radius:2px;background:var(--mint);transform:rotate(45deg);box-shadow:0 0 16px #65e0c188}
+.brand-mark{width:8px;height:8px;border-radius:2px;background:var(--mint);transform:rotate(45deg)}
 .links{display:flex;gap:28px;color:#aab5ca;font-size:14px}
 .links a,.landing-footer a{transition:color .2s}
 .links a:hover,.landing-footer a:hover{color:var(--mint)}
@@ -23,7 +23,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .hero h1{font:700 clamp(42px,7vw,76px)/1.02 system-ui;letter-spacing:-3px;margin:20px 0}
 .hero p{color:#aab5ca;font-size:18px;line-height:1.7;max-width:650px}
 .actions{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
-.panel{background:linear-gradient(145deg,#111d30,#0e1726);border:1px solid var(--line);border-radius:6px;padding:24px;box-shadow:none}
+.panel{background:#101a2a;border:1px solid var(--line);border-radius:6px;padding:24px;box-shadow:none}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:40px 0}
 .muted{color:var(--muted)}
 .metric{font:700 30px system-ui;margin-top:10px}
@@ -39,7 +39,7 @@ button,select{color:inherit}
 .hero-copy h1{font-size:clamp(52px,6vw,78px);letter-spacing:-4px;line-height:1.02;margin:24px 0}
 .hero-copy h1 span,.section-intro h2 span,.workflow-section h2 span,.principles-section h2 span{color:#91a3bc}
 .hero-copy>p{font-size:17px;max-width:590px}
-.status-dot,.live-label i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px #65e0c188;margin-right:9px}
+.status-dot,.live-label i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:9px}
 .hero-note{display:flex;align-items:center;gap:11px;margin-top:34px;color:#7f8da4;font-size:9px;letter-spacing:1.5px;font-weight:700}
 .note-line{width:26px;height:1px;background:#40536d}
 .preview-wrap{position:relative;padding:22px 0 34px}
@@ -106,12 +106,12 @@ button,select{color:inherit}
 
 
 /* Global command palette */
-.command-trigger{position:fixed;z-index:40;right:24px;bottom:22px;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #34445e;border-radius:12px;background:#111d2e;color:#dce7f7;box-shadow:0 12px 34px #0007;font-size:12px;cursor:pointer;transition:border-color .2s,transform .2s}
-.command-trigger:hover{border-color:#65e0c1;transform:translateY(-2px)}
+.command-trigger{position:fixed;z-index:40;right:24px;bottom:22px;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #34445e;border-radius:6px;background:#111d2e;color:#dce7f7;box-shadow:none;font-size:12px;cursor:pointer;transition:border-color .15s}
+.command-trigger:hover{border-color:#65e0c1}
 .command-trigger>span:first-child{font-size:18px;color:var(--mint)}
 .command-trigger kbd,.command-search kbd,.command-option kbd{border:1px solid #354762;border-radius:5px;padding:3px 6px;color:#91a2ba;font:10px system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-.command-overlay{position:fixed;z-index:100;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:13vh 18px 24px;background:#030812bd;backdrop-filter:blur(8px)}
-.command-dialog{width:min(600px,100%);overflow:hidden;border:1px solid #344762;border-radius:16px;background:#101a2a;box-shadow:0 28px 100px #000b}
+.command-overlay{position:fixed;z-index:100;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:13vh 18px 24px;background:#030812e8}
+.command-dialog{width:min(600px,100%);overflow:hidden;border:1px solid #344762;border-radius:6px;background:#101a2a;box-shadow:none}
 .command-search{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #293a52;color:var(--mint)}
 .command-search>span{font-size:20px}
 .command-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:15px}
