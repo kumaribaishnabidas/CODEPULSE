@@ -30,6 +30,8 @@ class ProfileUpdateIn(BaseModel):
 
     @model_validator(mode="after")
     def require_at_least_one_change(self):
+        if any(getattr(self, field) is None for field in self.model_fields_set):
+            raise ValueError("Profile fields cannot be null")
         if self.full_name is None and self.email is None:
             raise ValueError("Provide a full name or email address to update")
         return self
