@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../lib-api';
-import { countUniqueWorkItems, filterWorkQueueGroups } from '../lib/work-queue-filter.mjs';
+import { countUniqueWorkItems, filterWorkQueueGroups, summarizeUniqueWorkItems } from '../lib/work-queue-filter.mjs';
 
 type QueueItem = {
   number: number;
@@ -83,7 +83,8 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
     [data, query, category],
   );
   const matchingEntries = filteredGroups.reduce((total, group) => total + group.items.length, 0);
-  const uniqueFlaggedItems = countUniqueWorkItems(groups);
+  const uniqueFlaggedItems = summarizeUniqueWorkItems(groups);
+  const uniqueFlaggedCount = countUniqueWorkItems(groups);
 
   return (
     <section style={{ ...panel, marginTop: 18 }}>
@@ -97,15 +98,17 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
             {[
               ['Stale PRs', data.summary.stale_pull_requests],
               ['Awaiting review', data.summary.pull_requests_awaiting_requested_reviewers],
+              ['Draft PRs', data.summary.draft_pull_requests],
               ['Stale issues', data.summary.stale_issues],
               ['Unassigned issues', data.summary.unassigned_issues],
-              ['Draft PRs', data.summary.draft_pull_requests],
-              ['Distinct items flagged', uniqueFlaggedItems],
+              ['Distinct PRs flagged', uniqueFlaggedItems.pull_requests],
+              ['Distinct issues flagged', uniqueFlaggedItems.issues],
             ].map(([label, count]) => <div key={label} style={{ background: '#0b1422', borderRadius: 12, padding: 13 }}>
               <div style={muted}>{label}</div>
               <div style={{ font: '700 23px Space Grotesk', marginTop: 7 }}>{count}</div>
             </div>)}
           </div>
+          <p style={{ ...muted, margin: '10px 0 0' }}>{uniqueFlaggedCount} distinct items across all queues; items appearing in multiple queues are counted once within their type.</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 20 }}>
             <label style={{ flex: '1 1 240px' }}>
               <span className="sr-only">Search queue items</span>
