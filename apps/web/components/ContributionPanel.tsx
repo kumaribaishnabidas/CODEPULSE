@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-const API = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+import { authenticatedFetch } from '../lib-api';
 type Contributor = {
   login: string | null;
   display_name: string;
@@ -55,11 +54,7 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
       setError('');
       setData(null);
       try {
-        const token = sessionStorage.getItem('cp_access');
-        if (!token) throw new Error('Sign in to view contribution analytics.');
-        const response = await fetch(`${API}/repositories/${repositoryId}/contributions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const response = await authenticatedFetch(`/repositories/${repositoryId}/contributions`);
         const result = await response.json();
         if (!response.ok) throw new Error(result.detail || 'Contribution analytics are unavailable.');
         if (active) setData(result);
