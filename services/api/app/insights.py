@@ -35,6 +35,23 @@ def _commit_count(client: httpx.Client, token: str, query: str) -> int:
     return int(result.get("total_count", 0))
 
 
+def _weekly_commit_counts(client: httpx.Client, token: str, repository: str, today=None) -> list[dict]:
+    """Return four complete, non-overlapping seven-day commit search buckets."""
+    end_date = today or datetime.now(timezone.utc).date()
+    first_start = end_date - timedelta(days=27)
+    buckets = []
+    for index in range(4):
+        start = first_start + timedelta(days=index * 7)
+        end = start + timedelta(days=6)
+        count = _commit_count(
+            client,
+            token,
+            f"repo:{repository} committer-date:{start.isoformat()}..{end.isoformat()}",
+        )
+        buckets.append({"week_start": start.isoformat(), "week_end": end.isoformat(), "commits": count})
+    return buckets
+
+
 @router.get("/{repository_id}/insights")
 def repository_insights(
     repository_id: str,
@@ -63,6 +80,9 @@ def repository_insights(
             commit_search = _commit_count(
                 client, token,
                 f"repo:{repository.full_name} committer-date:>={since}",
+            )
+            weekly_commit_activity = _weekly_commit_counts(
+                client, token, repository.full_name,
             )
             open_pr_count = _search_count(
                 client, token, f"repo:{repository.full_name} is:pr is:open"
@@ -149,6 +169,7 @@ def repository_insights(
             "merged_pull_requests_last_30_days": merged_pr_count,
             "open_issues": open_issue_count,
         },
+        "weekly_commit_activity": weekly_commit_activity,
         "recent_commits": commits,
         "recent_pull_requests": pulls,
         "recent_issues": issues,
