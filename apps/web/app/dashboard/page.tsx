@@ -1,12 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
 type Activity = {sha:string;message:string;author:string;url:string;date:string};
 type WorkItem = {number:number;title:string;state:string;author:string;url:string;updated_at:string};
 type Insights = {repository:Repo;period:{days:number;since:string};metrics:{commits_last_30_days:number;open_pull_requests:number;merged_pull_requests_last_30_days:number;open_issues:number};recent_commits:Activity[];recent_pull_requests:WorkItem[];recent_issues:WorkItem[];generated_at:string};
-const panel:React.CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
+const panel:CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
 const small:React.CSSProperties={color:'#9ba9bf',fontSize:13};
 function date(value:string){return new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
 export default function Dashboard() {
