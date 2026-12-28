@@ -5,7 +5,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://codepulse-aold.verc
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: '*', allow: '/', disallow: ['/dashboard', '/profile', '/settings/', '/connect/', '/api/'] },
+      { userAgent: '*', allow: '/', disallow: ['/dashboard', '/profile', '/settings/', '/connect/', '/api/', '/login', '/register'] },
     ],
     sitemap: `${siteUrl.replace(/\/$/, '')}/sitemap.xml`,
   };
