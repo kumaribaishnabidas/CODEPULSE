@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import WorkspaceSidebar from '../../../components/WorkspaceSidebar';
 import { authenticatedFetch } from '../../../lib-api';
 import { serializeCsv } from '../../../lib/snapshot-csv.mjs';
@@ -22,8 +23,8 @@ type Quality = {
   methodology: { limitations: string[] };
 };
 
-const panel: React.CSSProperties = { background: '#101a2a', border: '1px solid #24334b', borderRadius: 6, padding: 20 };
-const muted: React.CSSProperties = { color: '#9ba9bf', fontSize: 13 };
+const panel: CSSProperties = { background: '#101a2a', border: '1px solid #24334b', borderRadius: 6, padding: 20 };
+const muted: CSSProperties = { color: '#9ba9bf', fontSize: 13 };
 const metricNames: Array<{ key: keyof Quality['summary']; label: string }> = [
   { key: 'total_lines', label: 'Lines of code' },
   { key: 'functions', label: 'Functions detected' },
