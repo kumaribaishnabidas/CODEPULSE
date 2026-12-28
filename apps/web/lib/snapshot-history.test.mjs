@@ -22,6 +22,10 @@ test('supports oldest-first ordering and stable ties', () => {
 test('drops records with invalid capture dates', () => {
   assert.deepEqual(filterSnapshotHistory([{id:'bad',captured_at:'invalid'},snapshots[2]],{now}).map(x=>x.id),['newest']);
 });
+test('excludes snapshots dated in the future', () => {
+  const future = { id: 'future', captured_at: '2026-12-29T12:00:00.000Z' };
+  assert.deepEqual(filterSnapshotHistory([snapshots[2], future], { now }).map(x => x.id), ['newest']);
+});
 test('rejects invalid options and input', () => {
   assert.throws(()=>filterSnapshotHistory(snapshots,{rangeDays:0}),RangeError);
   assert.throws(()=>filterSnapshotHistory(snapshots,{now:Number.NaN}),TypeError);
