@@ -1,4 +1,4 @@
-type WorkspaceSidebarProps = { active: 'dashboard' | 'compare' | 'integrations' | 'profile' };
+type WorkspaceSidebarProps = { active: 'dashboard' | 'activity' | 'compare' | 'integrations' | 'profile' };
 
 export default function WorkspaceSidebar({ active }: WorkspaceSidebarProps) {
   return (
@@ -7,6 +7,7 @@ export default function WorkspaceSidebar({ active }: WorkspaceSidebarProps) {
       <div className="workspace-label">WORKSPACE</div>
       <nav className="workspace-nav">
         <a className={active === 'dashboard' ? 'active' : ''} href="/dashboard"><span aria-hidden="true">▦</span> Overview</a>
+        <a className={active === 'activity' ? 'active' : ''} href="/dashboard/activity"><span aria-hidden="true">◷</span> Activity timeline</a>
         <a className={active === 'compare' ? 'active' : ''} href="/dashboard/compare"><span aria-hidden="true">⇄</span> Compare repositories</a>
         <a className={active === 'integrations' ? 'active' : ''} href="/settings/integrations"><span aria-hidden="true">⌘</span> Integrations</a>
         <a className={active === 'profile' ? 'active' : ''} href="/profile"><span aria-hidden="true">◉</span> Profile</a>
