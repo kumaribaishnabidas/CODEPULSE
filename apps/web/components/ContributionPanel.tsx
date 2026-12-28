@@ -46,6 +46,7 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
   const [data, setData] = useState<Contributions | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -66,7 +67,7 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
     }
     if (repositoryId) void load();
     return () => { active = false; };
-  }, [repositoryId]);
+  }, [repositoryId, retryCount]);
 
   return (
     <section style={{ ...panel, marginTop: 18 }}>
@@ -79,7 +80,7 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
         {data && <span style={muted}>Updated {new Date(data.generated_at).toLocaleString()}</span>}
       </div>
       {loading ? <p className="muted">Loading contribution data from GitHub…</p> :
-        error ? <p className="notice" role="alert">{error}</p> :
+        error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry contributions</button></div> :
         data ? <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12, marginTop: 16 }}>
             <div style={{ background: '#0b1422', borderRadius: 12, padding: 14 }}>
