@@ -49,7 +49,7 @@ def test_github_status_exposes_last_successful_sync_timestamp():
             result = status(user, db)
             assert result["connected"] is True
             assert result["login"] == "codepulse-test"
-            assert result["last_synced_at"] == synced_at
+            assert result["last_synced_at"].replace(tzinfo=timezone.utc) == synced_at
     finally:
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
