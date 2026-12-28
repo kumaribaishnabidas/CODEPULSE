@@ -166,6 +166,8 @@ export default function Dashboard() {
           <p style={small}>Saved after successful refreshes. Compare actual recorded metrics over time; older snapshots are not backfilled.</p>
           {snapshotError?<p className="notice" role="alert">{snapshotError}</p>:snapshots.length===0?<p style={small}>No saved snapshots are available yet. Refresh insights to record the first snapshot.</p>:<>
             <p style={small}>Showing {visibleSnapshots.length} of {snapshots.length} snapshots. CSV export follows the active period and sort order.</p>
+            {visibleSnapshots.length===0?<p style={small}>No repository snapshots fall within this period. Choose a wider period or refresh insights to record another snapshot.</p>:null}
+            {visibleSnapshots.length===1?<p style={small}>One repository snapshot is visible. A second snapshot is needed to calculate changes.</p>:null}
             {snapshotDeltas&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,margin:'14px 0'}}>
               {[
                 ['Commits · 30d',snapshotDeltas.commits_last_30_days],
