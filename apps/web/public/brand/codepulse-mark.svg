@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img" aria-labelledby="title desc">
+<title id="title">CODEPULSE CP logo</title><desc id="desc">Black and navy CP monogram with a pulse line and orbit arcs.</desc>
+<rect width="900" height="420" fill="#fff"/>
+<g fill="none" stroke-linecap="square" stroke-linejoin="miter">
+<path d="M466 92 C560 20 699 4 770 38 C804 54 811 84 780 123" stroke="#09275f" stroke-width="18"/>
+<path d="M170 262 C108 330 144 380 225 365 C290 353 350 329 405 300" stroke="#09275f" stroke-width="17"/>
+</g>
+<path d="M476 112 H333 C246 112 184 162 184 229 C184 292 235 333 319 333 H452 L414 278 H320 C280 278 254 260 254 229 C254 195 284 169 331 169 H423 Z" fill="#050505"/>
+<path d="M484 112 H654 C740 112 787 156 787 219 C787 281 738 326 664 326 H566 L434 420 L498 326 L547 262 H661 C701 262 724 245 724 219 C724 191 700 174 657 174 H435 Z" fill="#09275f"/>
+<path d="M250 225 H396 L414 205 L433 239 L460 169 L484 291 L518 207 L540 225 H650" fill="none" stroke="#09275f" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>
