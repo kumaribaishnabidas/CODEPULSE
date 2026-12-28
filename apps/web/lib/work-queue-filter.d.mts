@@ -18,3 +18,4 @@ export function filterWorkQueueGroups<T extends WorkQueueFilterItem>(
   query?: string,
   category?: WorkQueueFilterCategory,
 ): WorkQueueFilterGroup<T>[];
+export function countUniqueWorkItems(groups: WorkQueueFilterGroup[]): number;
