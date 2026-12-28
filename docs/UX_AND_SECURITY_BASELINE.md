@@ -36,6 +36,7 @@ This document translates the supplied SaaS UX and security references into a pra
 | Destructive-action protection | Disconnect and future delete actions | Explain impact, require confirmation, and distinguish local sign-out from remote disconnect. |
 | Graceful error recovery | Dashboard insights, contribution analytics, repository work queue, and imports | Preserve already-loaded dashboard results on refresh failures; expose retry actions for insights, contribution analytics, and work queue. Never claim an import succeeded before the API confirms it. |
 | Repository activity search | Dashboard recent activity | Filter visible commit, pull-request and issue entries by message/title, author, state, SHA or number; clear the filter without another API request. |
+| Authenticated profile | `/profile` and workspace navigation | Read-only profile view uses the existing authenticated `/auth/me` endpoint; no unsupported profile-edit API is presented. |
 
 ## Security review checklist
 
