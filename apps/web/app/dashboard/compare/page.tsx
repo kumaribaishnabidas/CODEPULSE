@@ -7,7 +7,7 @@ import { authenticatedFetch } from '../../../lib-api';
 import { serializeCsv } from '../../../lib/snapshot-csv.mjs';
 
 type Repository = { id: string; full_name: string; html_url: string; language: string | null };
-type QualitySnapshot = { id: string; captured_at: string; summary: Record<string, number | null>; maintenance_health: { score?: number | null; band?: string }; language_profiles: unknown[] };
+type QualitySnapshot = { id: string; captured_at: string; summary: Record<string, number | null>; maintenance_health: Record<string, number | string | null | undefined>; language_profiles: unknown[] };
 type SnapshotHistory = { repository_id: string; snapshots: QualitySnapshot[] };
 type Quality = {
   repository: string;
@@ -39,8 +39,8 @@ const metricNames: Array<{ key: keyof Quality['summary']; label: string }> = [
 
 function snapshotDelta(snapshots: QualitySnapshot[], key: string, group: 'summary' | 'maintenance_health' = 'summary') {
   if (snapshots.length < 2) return null;
-  const latest = snapshots[0]?.[group]?.[key as never];
-  const previous = snapshots[1]?.[group]?.[key as never];
+  const latest = group === 'summary' ? snapshots[0]?.summary[key] : snapshots[0]?.maintenance_health[key];
+  const previous = group === 'summary' ? snapshots[1]?.summary[key] : snapshots[1]?.maintenance_health[key];
   if (typeof latest !== 'number' || typeof previous !== 'number') return null;
   return Number((latest - previous).toFixed(2));
 }
@@ -245,7 +245,7 @@ export default function RepositoryComparisonPage() {
             </div>
             <div className="compare-headings" style={{ marginTop: 14 }}>
               {[{ name: left.repository, history: leftHistory }, { name: right.repository, history: rightHistory }].map(item => <p key={item.name} style={muted}>
-                **{item.name}** · {item.history.length} recent snapshots
+                {item.name} · {item.history.length} recent snapshots
                 {item.history.length > 0 ? ' · Latest: ' + new Date(item.history[0].captured_at).toLocaleString() : ''}
               </p>)}
             </div>
