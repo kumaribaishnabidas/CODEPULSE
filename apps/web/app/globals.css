@@ -240,3 +240,23 @@ button,select{color:inherit}
 .activity-methodology ul{display:grid;gap:8px;margin:14px 0 0;padding-left:19px;color:#9ba9bf;font-size:12px;line-height:1.7}
 @media(max-width:900px){.activity-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.activity-summary{grid-template-columns:1fr 1fr;gap:8px}.activity-summary>div{padding:12px}.activity-summary strong{font-size:20px}.activity-controls{align-items:stretch}.activity-controls select{flex:1;min-width:150px}.activity-controls .btn{width:100%}.activity-event{gap:10px}}
+
+
+/* Repository activity event inspection */
+.activity-event-select{padding:0;border:0;background:transparent;color:#e7edf6;text-align:left;font:600 15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;cursor:pointer}
+.activity-event-select:hover,.activity-event-select[aria-pressed=true]{color:var(--mint)}
+.activity-source-link{display:inline-block;margin-left:11px;color:#8ea7bd;font-size:10px;font-weight:650;white-space:nowrap}
+.activity-detail-panel{margin-top:24px;padding:20px;border:1px solid #344762;border-radius:5px;background:#0c1625}
+.activity-detail-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.activity-detail-heading .eyebrow{margin:0 0 8px}
+.activity-detail-heading h3{margin:0;font-size:17px;line-height:1.5}
+.activity-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0}
+.activity-detail-grid>div{min-width:0;padding-top:11px;border-top:1px solid #263750}
+.activity-detail-grid dt{margin-bottom:6px;color:#8294ad;font-size:10px;letter-spacing:.8px;text-transform:uppercase}
+.activity-detail-grid dd{margin:0;color:#dce6f5;font-size:12px;overflow-wrap:anywhere}
+.activity-detail-grid code{color:#b8c8db;font-size:11px}
+.activity-detail-message{padding:13px;border:1px solid #263750;background:#101e30}
+.activity-detail-message h4{margin:0 0 8px;color:#8294ad;font-size:10px;letter-spacing:.8px;text-transform:uppercase}
+.activity-detail-message p{margin:0;color:#dce6f5;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){.activity-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-detail-heading{align-items:flex-start}}
+@media(max-width:420px){.activity-detail-grid{grid-template-columns:1fr}.activity-source-link{margin:6px 0 0;display:block}}
