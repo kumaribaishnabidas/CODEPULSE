@@ -19,3 +19,8 @@ export function filterWorkQueueGroups<T extends WorkQueueFilterItem>(
   category?: WorkQueueFilterCategory,
 ): WorkQueueFilterGroup<T>[];
 export function countUniqueWorkItems(groups: WorkQueueFilterGroup[]): number;
+export function summarizeUniqueWorkItems(groups: WorkQueueFilterGroup[]): {
+  pull_requests: number;
+  issues: number;
+  total: number;
+};
