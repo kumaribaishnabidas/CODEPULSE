@@ -45,9 +45,6 @@ def _python_metrics(source: str) -> dict:
 
         visit_AsyncFunctionDef = visit_FunctionDef
 
-        def visit_FunctionDef_complexity(self, node):
-            pass
-
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             complexity = 1
@@ -80,7 +77,7 @@ def analyze_source(path: str, source: str) -> dict:
         "path": path,
         "language": path.rsplit(".", 1)[-1].lower(),
         "lines": len(lines),
-        "todo_markers": len(re.findall(r"\\b(?:TODO|FIXME|XXX)\\b", source, re.IGNORECASE)),
+        "todo_markers": len(re.findall(r"\b(?:TODO|FIXME|XXX)\b", source, re.IGNORECASE)),
         "long_file": len(lines) > LONG_FILE_LINES,
         "functions": 0,
         "long_functions": 0,
@@ -100,7 +97,7 @@ def analyze_source(path: str, source: str) -> dict:
         # presented as a full parser or cyclomatic-complexity calculation.
         starts = []
         for index, line in enumerate(lines):
-            if re.search(r"\\bfunction\\b|=>", line):
+            if re.search(r"\bfunction\b|=>", line):
                 starts.append(index)
         result["functions"] = len(starts)
         if starts:
