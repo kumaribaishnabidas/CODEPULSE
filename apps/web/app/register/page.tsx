@@ -1,9 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { authRequest } from '../../lib-api';
-import type { Metadata } from 'next';
-
-export const metadata: Metadata = { title: 'Create account', robots: { index: false, follow: false } };
 
 export default function Register() {
   const [name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState('');
