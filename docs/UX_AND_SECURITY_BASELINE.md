@@ -19,7 +19,7 @@ The status below reflects the current implementation. Deferred patterns are inte
 |---:|---|---|
 | 1 | Optimistic UI updates | **Deferred by design.** Current important mutations (profile update, repository import, GitHub disconnect) wait for server confirmation. Do not show success before the API confirms it. Add optimistic behavior only for reversible, low-risk actions with rollback. |
 | 2 | Skeleton loaders | **Implemented.** The initial dashboard uses responsive skeleton placeholders with reduced-motion support. The work queue also uses a loading skeleton and retains prior results during retry. |
-| 3 | Command palette | **Implemented.** Global Ctrl/Cmd+K quick navigation, searchable destinations, arrow-key selection, Enter to navigate, and Escape to close. |
+| 3 | Command palette | **Implemented.** Global Ctrl/Cmd+K quick navigation, searchable destinations, arrow-key selection, Enter to navigate, Escape to close, focus trapping, focus restoration, and profile/legal destinations. |
 | 4 | Persistent sidebar navigation | **Implemented.** Dashboard, integrations, and profile share a responsive workspace sidebar; it becomes a compact mobile navigation bar. |
 | 5 | Loading and empty states | **Implemented across core views.** Workspace, repository, activity, source-quality, history, and queue views explain loading, empty, partial, and error states. Keep copy actionable and distinguish no data from failed requests. |
 | 6 | Autosave functions | **Not applicable to current editable data.** Profile changes use an explicit Save action. Do not add autosave until a user-owned preference or draft workflow exists; if added, debounce writes and expose saving/saved/error states. |
