@@ -53,7 +53,7 @@ export default function Dashboard() {
   const filteredCommits = useMemo(() => filterByFields(insights?.recent_commits || [], activityQuery, item => [item.message, item.author, item.sha]), [insights, activityQuery]);
   const filteredPullRequests = useMemo(() => filterByFields(insights?.recent_pull_requests || [], activityQuery, item => [item.title, item.author, String(item.number), item.state]), [insights, activityQuery]);
   const filteredIssues = useMemo(() => filterByFields(insights?.recent_issues || [], activityQuery, item => [item.title, item.author, String(item.number)]), [insights, activityQuery]);
-  const snapshotDeltas = useMemo(() => compareSnapshots(snapshots), [snapshots]);
+  const snapshotDeltas = useMemo(() => compareSnapshots(filterSnapshotHistory(snapshots, { rangeDays: snapshotRange === 'all' ? null : Number(snapshotRange), sort: 'newest' })), [snapshots, snapshotRange]);
   const visibleSnapshots = useMemo(() => filterSnapshotHistory(snapshots, { rangeDays: snapshotRange === 'all' ? null : Number(snapshotRange), sort: snapshotSort }), [snapshots, snapshotRange, snapshotSort]);
   const visibleQualitySnapshots = useMemo(() => filterSnapshotHistory(qualitySnapshots, { rangeDays: qualitySnapshotRange === 'all' ? null : Number(qualitySnapshotRange), sort: qualitySnapshotSort }), [qualitySnapshots, qualitySnapshotRange, qualitySnapshotSort]);
   const qualityComparisonSnapshots = useMemo(() => filterSnapshotHistory(qualitySnapshots, { rangeDays: qualitySnapshotRange === 'all' ? null : Number(qualitySnapshotRange), sort: 'newest' }), [qualitySnapshots, qualitySnapshotRange]);
