@@ -8,7 +8,7 @@ CODEPULSE connects to GitHub with read-only permissions, imports repository meta
 
 ## Current implementation
 
-- FastAPI backend with registration, login, current-user, refresh, and logout endpoints.
+- FastAPI backend with registration, login, current-user, editable profile, refresh, and logout endpoints.
 - Argon2 password hashing and JWT access/refresh tokens.
 - SQLAlchemy 2 models and Alembic migrations.
 - GitHub OAuth foundation for public repository metadata, with encrypted token storage.
@@ -16,7 +16,7 @@ CODEPULSE connects to GitHub with read-only permissions, imports repository meta
 - Contributor activity and collaboration metrics, including weekly commit trends and sampled review / merge latency.
 - Repository attention queues for stale pull requests, requested reviews, draft pull requests, stale issues, and unassigned issues.
 - Bounded static source inspection with Python AST complexity and transparent file-level indicators.
-- Next.js web application with landing, authentication, dashboard, and integration settings pages.
+- Next.js web application with landing, authentication, dashboard, integration settings, and editable account profile pages.
 - Global keyboard-accessible command palette (Ctrl/Cmd+K) for fast navigation.
 - Expo / React Native mobile client with live repository activity, contribution analytics, work-queue summaries, and source-quality indicators.
 - PostgreSQL via Docker Compose and API security tests.
