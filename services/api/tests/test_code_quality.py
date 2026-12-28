@@ -44,7 +44,15 @@ def test_maintenance_score_is_transparent_and_penalizes_measured_signals():
         "average_python_function_complexity": 4.0,
     }
 
-    result = calculate_maintenance_score(summary, files_analyzed=10)
+    result = calculate_maintenance_score(
+        summary,
+        files_analyzed=10,
+        file_reports=[
+            {"path": "src/large.py", "language": "py", "long_file": True, "long_functions": 1, "todo_markers": 2, "parse_error": None, "max_function_complexity": 12},
+            {"path": "src/broken.py", "language": "py", "long_file": False, "long_functions": 0, "todo_markers": 0, "parse_error": "Python syntax error at line 1", "max_function_complexity": None},
+            {"path": "src/normal.ts", "language": "ts", "long_file": False, "long_functions": 0, "todo_markers": 0, "parse_error": None, "max_function_complexity": None},
+        ],
+    )
 
     assert 0 <= result["score"] <= 100
     assert result["band"] == "High attention"
@@ -58,6 +66,10 @@ def test_maintenance_score_is_transparent_and_penalizes_measured_signals():
     assert result["recommendations"]
     assert result["recommendations"][0]["priority"] in {"High", "Review"}
     assert all(item["action"] and item["caveat"] for item in result["recommendations"])
+    parse_recommendation = next(item for item in result["recommendations"] if item["key"] == "python_parse_errors")
+    assert parse_recommendation["affected_files"] == ["src/broken.py"]
+    file_recommendation = next(item for item in result["recommendations"] if item["key"] == "long_files")
+    assert file_recommendation["affected_files"] == ["src/large.py"]
 
 
 def test_maintenance_score_excludes_python_only_factors_for_non_python_repositories():
