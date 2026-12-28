@@ -45,7 +45,12 @@ def test_timeline_merges_activity_and_snapshot_events_newest_first():
     assert events[0]["actor"] == "GitHub event"
     assert events[2]["actor"] == "alice"
     assert events[0]["url"].endswith("/pull/5")
+    assert events[0]["details"]["number"] == 5
+    assert events[0]["details"]["merged_at"] == "2026-12-24T10:00:00+00:00"
+    assert events[2]["details"]["creator"] == "alice"
     assert events[-1]["title"] == "Fix cache invalidation"
+    assert events[-1]["details"]["sha"] == "abc123"
+    assert events[-1]["details"]["message"].startswith("Fix cache invalidation")
     assert events[1]["details"]["maintenance_signal_index"] == 88
     assert events[1]["details"]["files_analyzed"] == 12
 
