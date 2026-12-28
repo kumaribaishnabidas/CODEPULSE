@@ -69,7 +69,7 @@ export default function ProfilePage() {
       <WorkspaceSidebar active="profile" />
       <section style={{ maxWidth: 900, margin: '8px auto' }}>
         <div className="eyebrow">ACCOUNT</div>
-        <h1 style={{ fontFamily: 'Space Grotesk', fontSize: 42, marginBottom: 8 }}>Your profile</h1>
+        <h1 style={{ fontFamily: 'system-ui', fontSize: 42, marginBottom: 8 }}>Your profile</h1>
         <p className="muted">Manage the display name associated with your CODEPULSE account.</p>
         {loading ? <section className="panel" aria-live="polite"><p className="muted">Loading account details…</p></section> :
           error && !profile ? <section className="panel"><p className="notice" role="alert">{error}</p><button className="btn ghost" onClick={() => void loadProfile()}>Retry profile</button></section> :
