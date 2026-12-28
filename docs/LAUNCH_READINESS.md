@@ -126,10 +126,10 @@ Use this list for each security-sensitive change and before production release. 
 
 ## 4. CODEPULSE-specific implementation notes
 
-- The landing-page dashboard preview uses illustrative sample values and is labeled as illustrative, not live account data.
+- The landing-page dashboard preview uses illustrative sample values and is labeled as illustrative, not live account data. A real interactive demo or recorded product walkthrough is not yet documented; capture one from a verified build before relying on it as a launch demo.
 - GitHub activity and collaboration metrics are bounded by API sampling and rate limits; preserve these caveats in UI, exports, and product copy.
 - Source-quality metrics are heuristic and are not a security audit, full parser, or individual performance score.
-- The GitHub App import flow currently imports public repositories available to the configured installation; private repositories require the separate personal OAuth path.
+- The GitHub App import and current personal OAuth flows support public repository metadata and activity. Private repository access is not available in the current implementation.
 - Browser access and refresh tokens currently use sessionStorage. Do not describe this as HttpOnly cookie storage.
 - Login and registration limits currently run in each API process. Do not describe them as distributed or globally enforced.
 - No analytics or advertising integration is currently configured in the web package. Do not claim analytics tracking or cookie consent is implemented.
