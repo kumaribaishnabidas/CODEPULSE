@@ -9,7 +9,7 @@ alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
-Configure `DATABASE_URL`, `JWT_SECRET_KEY`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, and `CORS_ORIGINS`. The settings loader uses the repository environment; if launching from a different working directory, export variables or copy the environment file into the API working directory.
+Configure `DATABASE_URL`, `JWT_SECRET_KEY`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, and `CORS_ORIGINS`. Set `REDIS_URL` to enable shared rate limits across API workers and replicas; without it, the API uses the documented per-process in-memory fallback. The settings loader uses the repository environment; if launching from a different working directory, export variables or copy the environment file into the API working directory.
 
 ## Web
 
@@ -168,6 +168,6 @@ Development defaults remain available for local setup. They are not suitable for
 
 ## Authentication endpoint rate limits
 
-The API applies sliding-window, per-process rate limits: login permits 10 requests per client IP per 15 minutes; registration permits 5 per client IP per hour; refresh-token rotation permits 30 per client IP per minute; GitHub OAuth connect and callback each permit 20 per client IP per minute; repository sync and GitHub App imports each permit 10 per client IP per minute. Excess requests receive HTTP 429 with a `Retry-After` header. The limiter uses a thread lock and bounded in-memory state; it does not trust caller-supplied forwarding headers.
+The API applies sliding-window limits: login permits 10 requests per client IP per 15 minutes; registration permits 5 per client IP per hour; refresh-token rotation permits 30 per client IP per minute; GitHub OAuth connect and callback each permit 20 per client IP per minute; repository sync and GitHub App imports each permit 10 per client IP per minute. Excess requests receive HTTP 429 with a `Retry-After` header. When `REDIS_URL` is configured, a Redis Lua script atomically enforces the sliding window across API workers and replicas, using Redis server time and hashed action/client keys. Redis connection failures fail closed with HTTP 503 rather than silently weakening shared enforcement. Without `REDIS_URL`, the API uses the thread-safe, bounded in-memory fallback, which is process-local.
 
-**Deployment limitation:** this limiter is process-local. Multiple API workers or replicas have independent counters, and clients behind a reverse proxy may share the proxy's observed source IP. It is a useful application-level baseline, not a distributed production abuse-control system. Before scaling or exposing the API broadly, configure trusted proxy handling and enforce shared rate limits at the ingress/API gateway or use a shared atomic store such as Redis. Do not blindly trust `X-Forwarded-For` from arbitrary clients.
+The limiter uses the socket peer address and does not trust caller-supplied forwarding headers. Behind a reverse proxy, clients may share the proxy's observed source IP unless trusted proxy handling is configured at the server/deployment boundary. Do not blindly trust `X-Forwarded-For` from arbitrary clients. Redis provides shared counters, but it does not by itself solve proxy identity configuration or replace edge-level abuse controls.
