@@ -1,0 +1,86 @@
+# CODEPULSE UX and Security Baseline
+
+This document translates the supplied SaaS UX and security references into a practical, product-specific implementation baseline. It is not a claim that every pattern is already implemented.
+
+## Product principles
+
+- Prefer source-backed engineering signals over fabricated productivity scores.
+- Make every loading, empty, success, and failure state explicit.
+- Preserve user work when a request fails; never show a success state before the server confirms it.
+- Keep GitHub installation tokens, OAuth secrets, JWT secrets, and database credentials on the server.
+- Make destructive actions explicit and recoverable where possible.
+- Keep web and mobile experiences responsive and accessible.
+
+## UX pattern adoption
+
+| Pattern | CODEPULSE application | Adoption rule |
+|---|---|---|
+| Optimistic updates | Future repository labels, saved filters, and preferences | Use only for reversible mutations; rollback on API failure. Do not optimistically claim imports succeeded. |
+| Skeleton loaders | Dashboard metrics, activity lists, repository panels | Match the final content geometry and retain an accessible loading label. |
+| Command palette | Global quick navigation | Available with the visible Quick navigation control and Ctrl/Cmd+K. |
+| Persistent navigation | Dashboard and integration settings | Keep primary destinations reachable without returning to the landing page. |
+| Loading and empty states | Workspace, repository list, activity, quality panels | Explain what is loading or why there is no data, with a useful next action. |
+| Autosave | Future editable preferences and saved views | Debounce writes, show saved/saving/error state, and never autosave credentials. |
+| Debouncing | Future repository and issue search | Debounce network requests; cancel or ignore stale responses. |
+| Throttling | Future live refresh and telemetry | Bound request frequency and expose the last successful refresh time. |
+| Smart validation | Registration, login, repository import | Validate on the server regardless of client-side checks; preserve entered non-secret fields on recoverable errors. |
+| Bulk actions | GitHub App repository import | Keep the 100-item cap, selection count, and clear selection feedback. |
+| Reusable tables | Future repository and work-queue lists | Use shared sorting, pagination, selection, and empty-state behavior instead of bespoke tables. |
+| Advanced filtering | Future work queue | Filters must map to supported API query parameters and be reflected in the URL when shareable. |
+| Keyboard shortcuts | Command palette | Keep shortcuts discoverable and avoid hijacking typing in form fields. |
+| Tier indicators | Not currently applicable | Do not display plan badges until real entitlement and billing data exist. |
+| Onboarding capture | Workspace setup | Ask only for information needed to connect a repository; avoid fake setup steps. |
+| Referral pages | Not currently applicable | Defer until a real referral program and attribution backend exist. |
+| Custom 404 | Application routing | Provide a branded not-found page with safe links to Home and Dashboard. |
+| Mobile layout | Web and Expo clients | Test narrow widths, touch targets, overflow, and navigation on real devices. |
+| Destructive-action protection | Disconnect and future delete actions | Explain impact, require confirmation, and distinguish local sign-out from remote disconnect. |
+| Graceful error recovery | API requests and imports | Preserve context, show actionable errors, allow retry, and never discard user work silently. |
+
+## Security review checklist
+
+Run this checklist for each feature and before production releases.
+
+### Secrets and configuration
+- [ ] Keep secrets in deployment environment variables or a managed secret store; never in source, browser bundles, logs, screenshots, or client-visible API responses.
+- [ ] Validate required production configuration at startup.
+- [ ] Use distinct high-entropy values for application signing, JWT signing, and token encryption.
+- [ ] Keep `.env`, private keys, access tokens, refresh tokens, and credential exports out of Git.
+- [ ] Rotate any credential that may have been exposed; deleting it from the latest commit is not sufficient.
+
+### Authentication and authorization
+- [ ] Hash passwords with Argon2 and verify authentication failure paths.
+- [ ] Enforce authorization on every protected API route, not only by hiding UI controls.
+- [ ] Scope repository records and all repository operations to the authenticated workspace owner.
+- [ ] Validate OAuth state and callback behavior; use least-privilege GitHub permissions.
+- [ ] Keep GitHub App installation tokens server-side, short-lived, and out of logs and persistent storage.
+- [ ] Use secure, HttpOnly, SameSite cookies for production browser sessions where the deployment architecture supports them; review the current browser token-storage model before public launch.
+- [ ] Rate-limit login, registration, refresh, OAuth initiation/callback, and expensive repository analysis endpoints.
+
+### Input and browser security
+- [ ] Validate request bodies, path identifiers, query parameters, and imported GitHub metadata at the API boundary.
+- [ ] Render untrusted repository names, descriptions, commit messages, and issue titles as text; do not inject them as HTML.
+- [ ] Configure exact production CORS origins; do not use wildcard origins with credentials.
+- [ ] Set appropriate security headers, including Content-Security-Policy, X-Content-Type-Options, Referrer-Policy, and frame protections.
+- [ ] Avoid exposing stack traces, debug endpoints, internal paths, or secrets in production errors.
+
+### Data and dependency security
+- [ ] Use parameterized ORM/database operations and least-privilege database credentials.
+- [ ] Require TLS for production API, database, and GitHub communication.
+- [ ] Keep dependencies pinned or lockfile-controlled and review high/critical advisories before release.
+- [ ] Run secret scanning and dependency scanning in CI; investigate findings rather than suppressing them blindly.
+- [ ] Review uploaded/imported content as untrusted input and bound file sizes, pagination, and analysis work.
+
+### Operational verification
+- [ ] Run API tests, web typecheck/build, and mobile typecheck.
+- [ ] Test unauthenticated access, cross-user repository access, invalid IDs, expired sessions, and rate-limit behavior.
+- [ ] Verify production CORS, HTTPS, cookie flags, headers, and debug settings against the deployed environment.
+- [ ] Confirm backups, migration/rollback procedures, and security incident credential-rotation steps.
+- [ ] Re-run this review after auth, integrations, database, or deployment changes.
+
+## Current known boundaries
+
+- CODEPULSE source-quality indicators are static maintainability signals, not a vulnerability scanner or full security audit.
+- Public-repository anonymous GitHub reads are subject to GitHub's unauthenticated rate limits.
+- GitHub App import is read-only and public-repository-only in the current implementation.
+- Tier-based UI, referral workflows, autosave, live throttled telemetry, and advanced data-table filtering are deliberately deferred until there is a real product/API requirement.
+- Production security posture cannot be certified from source code alone; deployment configuration and runtime behavior must also be tested.
