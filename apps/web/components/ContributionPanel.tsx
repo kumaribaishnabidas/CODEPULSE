@@ -121,20 +121,23 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
   }, [repositoryId, retryCount]);
 
   return (
-    <section style={{ ...panel, marginTop: 18 }}>
+    <section aria-busy={loading} aria-labelledby="contribution-panel-title" style={{ ...panel, marginTop: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <div className="eyebrow">TEAM ACTIVITY · LAST 90 DAYS</div>
-          <h2 style={{ font: '600 22px Space Grotesk', margin: '8px 0' }}>Contributions & collaboration</h2>
+          <h2 id="contribution-panel-title" style={{ font: '600 22px Space Grotesk', margin: '8px 0' }}>Contributions & collaboration</h2>
           <p style={muted}>Observable GitHub activity across contributors, pull requests and reviews.</p>
         </div>
-        {data && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <span style={muted}>Updated {new Date(data.generated_at).toLocaleString()}</span>
-          <button className="btn ghost" onClick={() => downloadContributionCsv(data)}>Export contribution CSV</button>
-        </div>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {data && <span style={muted}>Updated {new Date(data.generated_at).toLocaleString()}</span>}
+          {data && <button className="btn ghost" onClick={() => downloadContributionCsv(data)}>Export contribution CSV</button>}
+          <button className="btn ghost" onClick={() => setRetryCount(value => value + 1)} disabled={loading} aria-label={loading ? 'Refreshing contribution analytics' : 'Refresh contribution analytics'}>
+            {loading ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
       </div>
-      {loading ? <p className="muted">Loading contribution data from GitHub…</p> :
-        error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry contributions</button></div> :
+      {loading ? <p className="muted" role="status" aria-live="polite">Loading contribution data from GitHub…</p> :
+        error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)} disabled={loading}>Retry contributions</button></div> :
         data ? <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12, marginTop: 16 }}>
             <div style={{ background: '#0b1422', borderRadius: 12, padding: 14 }}>
