@@ -13,7 +13,7 @@ Configure `DATABASE_URL`, `JWT_SECRET_KEY`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOK
 
 ## Web
 
-Run `npm install && npm run dev` from `apps/web`. Set `NEXT_PUBLIC_API_URL` to the API base URL ending in `/api/v1`.
+Run `npm install` from `apps/web`. Use `npm run test` for the Node built-in unit tests, `npm run typecheck` for TypeScript validation, `npm run build` for a production build, and `npm run dev` to start the development server. Set `NEXT_PUBLIC_API_URL` to the API base URL ending in `/api/v1`.
 
 ## Mobile
 
