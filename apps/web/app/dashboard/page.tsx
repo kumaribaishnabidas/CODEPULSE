@@ -40,6 +40,8 @@ export default function Dashboard() {
   const [snapshotError,setSnapshotError]=useState('');
   const [quality,setQuality]=useState<Quality|null>(null);
   const [qualitySnapshots,setQualitySnapshots]=useState<QualitySnapshot[]>([]);
+  const [qualitySnapshotRange,setQualitySnapshotRange]=useState<'all'|'7'|'30'|'90'>('all');
+  const [qualitySnapshotSort,setQualitySnapshotSort]=useState<'newest'|'oldest'>('newest');
   const [qualitySnapshotError,setQualitySnapshotError]=useState('');
   const [qualityError,setQualityError]=useState('');
   const [error,setError]=useState('');
@@ -53,6 +55,7 @@ export default function Dashboard() {
   const filteredIssues = useMemo(() => filterByFields(insights?.recent_issues || [], activityQuery, item => [item.title, item.author, String(item.number)]), [insights, activityQuery]);
   const snapshotDeltas = useMemo(() => compareSnapshots(snapshots), [snapshots]);
   const visibleSnapshots = useMemo(() => filterSnapshotHistory(snapshots, { rangeDays: snapshotRange === 'all' ? null : Number(snapshotRange), sort: snapshotSort }), [snapshots, snapshotRange, snapshotSort]);
+  const visibleQualitySnapshots = useMemo(() => filterSnapshotHistory(qualitySnapshots, { rangeDays: qualitySnapshotRange === 'all' ? null : Number(qualitySnapshotRange), sort: qualitySnapshotSort }), [qualitySnapshots, qualitySnapshotRange, qualitySnapshotSort]);
   const api=useCallback(async(path:string)=>{
     const response=await authenticatedFetch(path);
     const data=await response.json();
@@ -248,11 +251,11 @@ export default function Dashboard() {
               ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px Space Grotesk',marginTop:8}}>{value===null?'—':value}</div></div>)}
             </div>
             <section style={{marginTop:22}}>
-              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Source-quality history</h3><button className="btn ghost" disabled={qualitySnapshots.length===0} onClick={()=>downloadSnapshotCsv('source-quality', [['Captured at','Maintenance index','Maintenance band','Source lines','Functions','Long functions','TODO markers','Python average complexity'], ...qualitySnapshots.map(item=>[item.captured_at,item.maintenance_health.score,item.maintenance_health.band,item.summary.total_lines,item.summary.functions,item.summary.long_functions,item.summary.todo_markers,item.summary.average_python_function_complexity])])}>Export CSV</button></div>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Source-quality history</h3><div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><label style={small}>Period <select aria-label="Filter source-quality history by period" value={qualitySnapshotRange} onChange={event=>setQualitySnapshotRange(event.target.value as 'all'|'7'|'30'|'90')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label style={small}>Order <select aria-label="Sort source-quality history" value={qualitySnapshotSort} onChange={event=>setQualitySnapshotSort(event.target.value as 'newest'|'oldest')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label><button className="btn ghost" disabled={visibleQualitySnapshots.length===0} onClick={()=>downloadSnapshotCsv('source-quality', [['Captured at','Maintenance index','Maintenance band','Source lines','Functions','Long functions','TODO markers','Python average complexity'], ...visibleQualitySnapshots.map(item=>[item.captured_at,item.maintenance_health.score,item.maintenance_health.band,item.summary.total_lines,item.summary.functions,item.summary.long_functions,item.summary.todo_markers,item.summary.average_python_function_complexity])])}>Export filtered CSV</button></div></div>
               <p style={small}>Changes between the two most recent successful source inspections. Historical records begin after this feature is deployed; earlier analyses are not reconstructed.</p>
-              {qualitySnapshotError?<p className="notice" role="alert">{qualitySnapshotError}</p>:qualitySnapshots.length<2?<p style={small}>{qualitySnapshots.length===0?'The first source-quality snapshot was not returned yet.':'One snapshot is recorded. Refresh the analysis later to calculate changes.'}</p>:(()=>{
-                const latest=qualitySnapshots[0];
-                const previous=qualitySnapshots[1];
+              {qualitySnapshotError?<p className="notice" role="alert">{qualitySnapshotError}</p>:<><p style={small}>Showing {visibleQualitySnapshots.length} of {qualitySnapshots.length} snapshots. CSV export follows the active period and sort order.</p>{visibleQualitySnapshots.length<2?<p style={small}>{visibleQualitySnapshots.length===0?'No source-quality snapshots fall within this period. Choose a wider period or refresh the analysis.':'One source-quality snapshot is visible. A second snapshot is needed to calculate changes.'}</p>:(()=>{
+                const latest=visibleQualitySnapshots[0];
+                const previous=visibleQualitySnapshots[1];
                 const metrics=[
                   ['Maintenance index',latest.maintenance_health.score,previous.maintenance_health.score],
                   ['Source lines',latest.summary.total_lines,previous.summary.total_lines],
@@ -273,7 +276,7 @@ export default function Dashboard() {
                   })}
                   <p style={{...small,gridColumn:'1 / -1'}}>Latest: {new Date(latest.captured_at).toLocaleString()} · Previous: {new Date(previous.captured_at).toLocaleString()}. A higher maintenance index is not necessarily proof of better runtime quality; it is a change in the same heuristic sample-based measure.</p>
                 </div>;
-              })()}
+              })()}</>}
             </section>
             <section style={{marginTop:22}}>
               <h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Language footprint</h3>
