@@ -145,3 +145,91 @@ def test_successful_source_analysis_persists_snapshot(monkeypatch):
     finally:
         Base.metadata.drop_all(engine)
         engine.dispose()
+
+
+def test_source_analysis_reports_sample_coverage_and_truncation(monkeypatch):
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as db:
+            user = _user("quality-coverage@example.com")
+            db.add(user)
+            db.flush()
+            repository = Repository(
+                user_id=user.id,
+                github_repo_id="987",
+                name="coverage-sample",
+                full_name="owner/coverage-sample",
+                html_url="https://github.com/owner/coverage-sample",
+                default_branch="main",
+            )
+            db.add(repository)
+            db.flush()
+
+            def fake_github_get(client, url, token, params=None):
+                if "/git/trees/" in url:
+                    return {"tree": [
+                        {"type": "blob", "size": 20, "path": "a.py", "sha": "a"},
+                        {"type": "blob", "size": 20, "path": "b.py", "sha": "b"},
+                    ]}
+                return {"content": base64.b64encode(b"def ok():\\n    return True\\n").decode("ascii")}
+
+            monkeypatch.setattr("app.code_quality.MAX_FILES", 1)
+            monkeypatch.setattr("app.code_quality._github_get", fake_github_get)
+            monkeypatch.setattr("app.code_quality.repository_access_token", lambda connection, repo: "test-token")
+
+            result = repository_code_quality(repository_id=repository.id, user=user, db=db)
+
+            assert result["scope"]["files_available"] == 2
+            assert result["scope"]["files_analyzed"] == 1
+            assert result["scope"]["coverage_percent"] == 50.0
+            assert result["scope"]["truncated"] is True
+    finally:
+        Base.metadata.drop_all(engine)
+        engine.dispose()
+
+
+def test_source_analysis_coverage_is_null_when_no_eligible_files(monkeypatch):
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as db:
+            user = _user("quality-empty@example.com")
+            db.add(user)
+            db.flush()
+            repository = Repository(
+                user_id=user.id,
+                github_repo_id="988",
+                name="empty-sample",
+                full_name="owner/empty-sample",
+                html_url="https://github.com/owner/empty-sample",
+                default_branch="main",
+            )
+            db.add(repository)
+            db.flush()
+
+            def fake_github_get(client, url, token, params=None):
+                if "/git/trees/" in url:
+                    return {"tree": []}
+                raise AssertionError("No blob should be fetched for an empty source tree")
+
+            monkeypatch.setattr("app.code_quality._github_get", fake_github_get)
+            monkeypatch.setattr("app.code_quality.repository_access_token", lambda connection, repo: "test-token")
+
+            result = repository_code_quality(repository_id=repository.id, user=user, db=db)
+
+            assert result["scope"]["files_available"] == 0
+            assert result["scope"]["files_analyzed"] == 0
+            assert result["scope"]["coverage_percent"] is None
+            assert result["scope"]["truncated"] is False
+    finally:
+        Base.metadata.drop_all(engine)
+        engine.dispose()
