@@ -5,6 +5,8 @@ from urllib.parse import quote
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
+
+from .snapshot_retention import prune_snapshot_history
 from sqlalchemy.orm import Session
 
 from .auth import current_user
@@ -163,6 +165,8 @@ def repository_insights(
         metrics=metrics,
         weekly_commit_activity=weekly_commit_activity,
     ))
+    db.flush()
+    prune_snapshot_history(db, RepositorySnapshot, repository.id, user.id)
     db.commit()
 
     return {
