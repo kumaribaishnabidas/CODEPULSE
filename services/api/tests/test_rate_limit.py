@@ -76,3 +76,43 @@ def test_rate_limiter_state_has_a_hard_memory_bound():
         limiter.check(f"login:client-{index}", 10, 900)
 
     assert len(limiter._events) == 10_000
+
+def test_github_app_import_endpoint_returns_429_after_ten_attempts():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    testing_session = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db():
+        db = testing_session()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    auth_rate_limiter.clear()
+    try:
+        with TestClient(app) as client:
+            for _ in range(10):
+                response = client.post(
+                    "/api/v1/integrations/github/app-import",
+                    json={"repository_ids": [123]},
+                )
+                assert response.status_code == 401
+
+            limited = client.post(
+                "/api/v1/integrations/github/app-import",
+                json={"repository_ids": [123]},
+            )
+            assert limited.status_code == 429
+            assert int(limited.headers["Retry-After"]) > 0
+    finally:
+        auth_rate_limiter.clear()
+        app.dependency_overrides.clear()
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
+
