@@ -13,6 +13,7 @@ from .auth import current_user
 from .config import settings
 from .database import get_db
 from .models import GitHubConnection, Repository, User
+from .rate_limit import rate_limit_auth_endpoint
 
 router = APIRouter(prefix="/api/v1/integrations/github", tags=["GitHub integration"])
 API = "https://api.github.com"
@@ -34,7 +35,7 @@ def headers(token):
         result["Authorization"] = f"Bearer {token}"
     return result
 
-@router.get("/connect")
+@router.get("/connect", dependencies=[Depends(rate_limit_auth_endpoint("github_connect", 20, 60))])
 def connect(user: User = Depends(current_user)):
     if not settings.github_client_id:
         raise HTTPException(503, "GitHub OAuth is not configured")
@@ -42,7 +43,7 @@ def connect(user: User = Depends(current_user)):
     params = {"client_id": settings.github_client_id, "redirect_uri": settings.github_callback_url, "scope": "read:user user:email", "state": state}
     return {"authorization_url": "https://github.com/login/oauth/authorize?" + urlencode(params)}
 
-@router.get("/callback")
+@router.get("/callback", dependencies=[Depends(rate_limit_auth_endpoint("github_callback", 20, 60))])
 def callback(code: str = Query(...), state: str = Query(...), db: Session = Depends(get_db)):
     try:
         payload = serializer().loads(state, max_age=600)
@@ -85,7 +86,7 @@ def access_token(row):
     except InvalidToken:
         raise HTTPException(500, "Stored GitHub credential cannot be decrypted")
 
-@router.post("/repositories/sync")
+@router.post("/repositories/sync", dependencies=[Depends(rate_limit_auth_endpoint("github_sync", 10, 60))])
 def sync_repositories(user: User = Depends(current_user), db: Session = Depends(get_db)):
     connection = db.scalar(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
     if not connection:
@@ -189,7 +190,7 @@ def repository_access_token(connection, repository):
     return ""
 
 
-@router.post("/app-import")
+@router.post("/app-import", dependencies=[Depends(rate_limit_auth_endpoint("github_app_import", 10, 60))])
 def import_app_repositories(
     repository_ids: list[int] = Body(..., embed=True),
     app_token: str | None = Header(default=None, alias="X-GitHub-App-Token"),
