@@ -217,6 +217,11 @@ def _installation_repositories(token: str) -> list[dict]:
                 repositories.extend(batch)
                 if len(batch) < 100:
                     break
+                if page == 10:
+                    raise HTTPException(
+                        422,
+                        "GitHub App repository discovery reached its 1,000-repository safety limit. Reduce the installation scope before importing.",
+                    )
     except HTTPException:
         raise
     except httpx.HTTPError:
