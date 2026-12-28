@@ -71,7 +71,7 @@ The endpoint is deliberately bounded: up to 100 commits, 50 recently updated pul
 
 The authenticated endpoint `GET /api/v1/repositories/{repository_id}/work-queue` inspects open GitHub pull requests and issues and groups them into triage queues: stale pull requests (7+ days since update), pull requests with requested reviewers, draft pull requests, stale issues (14+ days since update), and unassigned issues.
 
-The endpoint inspects up to 50 open pull requests and 50 open issues, requesting the least recently updated items first so older work is prioritized. A queue can overlap another queue. Staleness uses GitHub's `updated_at` timestamp, not creation time. The response exposes sample limits and methodology notes; this is a maintenance aid, not a contributor performance rating.
+The endpoint inspects up to 50 open pull requests and 50 open issues, requesting the least recently updated items first so older work is prioritized. A queue can overlap another queue. Staleness uses GitHub's `updated_at` timestamp, not creation time. The response exposes sample limits and methodology notes; this is a maintenance aid, not a contributor performance rating. The web queue supports local text search across titles, authors, issue/PR numbers, assignees, labels and requested reviewers, plus category filters for stale work, review requests, drafts and unassigned issues. These filters operate only on the returned sample and preserve overlapping queues.
 
 ## GitHub App via Vercel Connect
 
