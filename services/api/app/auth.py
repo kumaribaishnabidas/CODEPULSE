@@ -9,6 +9,7 @@ from .database import get_db
 from .models import AuthSession, User
 from .schemas import LoginIn, ProfileUpdateIn, RefreshIn, RegisterIn, TokenOut, UserOut
 from .security import create_token, decode_token, hash_password, verify_password
+from .rate_limit import rate_limit_auth_endpoint
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 bearer = HTTPBearer(auto_error=False)
@@ -36,7 +37,7 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
         raise HTTPException(status_code=401, detail="User is unavailable")
     return user
 
-@router.post("/register", response_model=TokenOut, status_code=201)
+@router.post("/register", response_model=TokenOut, status_code=201, dependencies=[Depends(rate_limit_auth_endpoint("register", 5, 3600))])
 def register(data: RegisterIn, db: Session = Depends(get_db)):
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
@@ -47,7 +48,7 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
     db.refresh(user)
     return issue_tokens(user, db)
 
-@router.post("/login", response_model=TokenOut)
+@router.post("/login", response_model=TokenOut, dependencies=[Depends(rate_limit_auth_endpoint("login", 10, 900))])
 def login(data: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == data.email.lower()))
     if not user or not verify_password(data.password, user.password_hash):
