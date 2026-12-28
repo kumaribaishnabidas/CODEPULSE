@@ -137,3 +137,7 @@ Source-quality history uses the same rolling 7-, 30-, and 90-day filters and new
 ## Browser session cleanup
 
 The web client stores its access and refresh tokens under the `cp_access` and `cp_refresh` session-storage keys. Sign-out and expired-session handling remove only those CODEPULSE-owned keys; they do not clear unrelated values stored by other features or applications on the same origin. The behavior is covered by `apps/web/lib/session-storage.test.mjs`.
+
+## Contribution analytics refresh behavior
+
+The contribution panel keeps the last successfully loaded result visible while a manual refresh is in progress. If GitHub or the API fails during refresh, the panel reports the refresh error and retains the previous result so a transient failure does not erase useful context. The retry control remains available; the initial-load state is shown only when no successful result exists yet.
