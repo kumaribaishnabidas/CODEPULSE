@@ -120,7 +120,7 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
                   <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.totalCommits}</strong>
                 </div>
                 <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
-                  <div style={muted}>Weekly average</div>
+                  <div style={muted}>Avg. active week</div>
                   <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.averagePerWeek.toFixed(1)}</strong>
                 </div>
                 <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
