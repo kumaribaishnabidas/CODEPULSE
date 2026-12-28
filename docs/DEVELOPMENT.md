@@ -39,6 +39,7 @@ Authenticated endpoints:
 - `POST /api/v1/integrations/github/repositories/sync` — imports the connected account's public repositories.
 - `GET /api/v1/integrations/github/repositories` — lists repositories imported for the current CODEPULSE user.
 - `GET /api/v1/repositories/{repository_id}/insights` — returns live commit, pull-request, issue counts and recent activity for a repository owned by the authenticated user.
+- `GET /api/v1/repositories/{repository_id}/code-quality` — performs bounded static inspection of eligible source files on the repository default branch.
 - `DELETE /api/v1/integrations/github/disconnect` — removes the connection and imported repository records.
 
 Apply schema changes with `alembic upgrade head` from `services/api`. Never expose the GitHub token to the browser or mobile client.
@@ -47,3 +48,8 @@ Apply schema changes with `alembic upgrade head` from `services/api`. Never expo
 ## Repository insights
 
 The insights endpoint uses GitHub's commit search, issue search, commits, pulls, and issues APIs. It does not persist activity snapshots; each request fetches current data from GitHub. Counts cover the 30-day period where indicated, while recent activity lists are capped at five items. GitHub API failures and rate limits are surfaced as API errors rather than replaced with sample values.
+
+
+## Static source inspection
+
+The code-quality endpoint reads GitHub's recursive repository tree and selected Git blobs without executing repository code. It inspects up to 80 source files (Python, JavaScript, JSX, TypeScript, TSX), each no larger than 256 KB, and excludes common dependency/build directories. It reports source lines, long files, TODO/FIXME/XXX markers, approximate long-function indicators, Python syntax parse errors, and AST-based Python decision-point complexity. JavaScript/TypeScript function-length detection is intentionally heuristic. This is not a full linter, security audit, or definitive maintainability score. GitHub API limits and inaccessible files are surfaced as errors; no sample metrics are substituted.
