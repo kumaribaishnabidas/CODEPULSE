@@ -76,6 +76,7 @@ export default function Dashboard() {
     if (!repositoryId) {
       setInsights(null);
       setQuality(null);
+      setContributions(null);
       return;
     }
     setRefreshing(true);
@@ -88,9 +89,15 @@ export default function Dashboard() {
       } catch {
         setQuality(null);
       }
+      try {
+        setContributions(await request(`/repositories/${repositoryId}/contributions`));
+      } catch {
+        setContributions(null);
+      }
     } catch (err) {
       setInsights(null);
       setQuality(null);
+      setContributions(null);
       setError(err instanceof Error ? err.message : 'Could not load repository data.');
     } finally {
       setRefreshing(false);
