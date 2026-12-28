@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../lib-api';
+import { summarizeCommitTrend } from '../lib/contribution-analytics.mjs';
+
 type Contributor = {
   login: string | null;
   display_name: string;
@@ -10,9 +12,10 @@ type Contributor = {
   merged_pull_requests: number;
   reviews_given: number;
 };
+type CommitWeek = { week_start: string; commits: number };
 type Contributions = {
   contributors: Contributor[];
-  commit_trend: Array<{ week_start: string; commits: number }>;
+  commit_trend: CommitWeek[];
   collaboration: {
     pull_requests_in_sample: number;
     reviewed_pull_requests: number;
@@ -47,6 +50,10 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
+  const trendSummary = useMemo(
+    () => summarizeCommitTrend(data?.commit_trend ?? []),
+    [data?.commit_trend],
+  );
 
   useEffect(() => {
     let active = true;
@@ -103,29 +110,48 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 20, marginTop: 24 }}>
             <div>
-              <h3 style={{ font: '600 17px Space Grotesk', margin: '0 0 14px' }}>Weekly commit trend</h3>
-              {data.commit_trend.length ? <div style={{ display: 'grid', gap: 9 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                <h3 style={{ font: '600 17px Space Grotesk', margin: '0 0 6px' }}>Weekly commit trend</h3>
+                <span style={muted}>{trendSummary.weeksReported} weeks reported</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, margin: '10px 0 16px' }}>
+                <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
+                  <div style={muted}>Commits in sample</div>
+                  <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.totalCommits}</strong>
+                </div>
+                <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
+                  <div style={muted}>Weekly average</div>
+                  <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.averagePerWeek.toFixed(1)}</strong>
+                </div>
+                <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
+                  <div style={muted}>Peak week</div>
+                  <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.peakCommits}</strong>
+                </div>
+              </div>
+              {data.commit_trend.length ? <div aria-label={`Weekly commits over ${trendSummary.weeksReported} reported weeks; ${trendSummary.totalCommits} commits in the returned sample`} role="img" style={{ display: 'grid', gap: 9 }}>
                 {data.commit_trend.slice(-12).map(week => {
-                  const maximum = Math.max(1, ...data.commit_trend.map(item => item.commits));
+                  const width = trendSummary.peakCommits > 0 ? (week.commits / trendSummary.peakCommits) * 100 : 0;
                   return <div key={week.week_start} style={{ display: 'grid', gridTemplateColumns: '82px 1fr 28px', alignItems: 'center', gap: 9 }}>
                     <span style={muted}>{new Date(`${week.week_start}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                    <div style={{ height: 9, background: '#1c2a40', borderRadius: 99, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${(week.commits / maximum) * 100}%`, background: '#65e0c1', borderRadius: 99 }} />
+                    <div title={`${week.commits} commits`} style={{ height: 10, background: '#1c2a40', borderRadius: 99, overflow: 'hidden' }}>
+                      <div style={{ height: '100%', width: `${width}%`, background: '#65e0c1', borderRadius: 99, minWidth: week.commits > 0 ? 2 : 0 }} />
                     </div>
-                    <span style={{ ...muted, textAlign: 'right' }}>{week.commits}</span>
+                    <span style={{ ...muted, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{week.commits}</span>
                   </div>;
                 })}
               </div> : <p style={muted}>No dated commits were returned in this window.</p>}
+              {data.scope.commit_sample_capped && <p style={{ color: '#ffbd69', fontSize: 12, lineHeight: 1.6 }}>The 100-commit API sample limit was reached. Weekly totals and averages may under-represent repository activity.</p>}
             </div>
             <div>
               <h3 style={{ font: '600 17px Space Grotesk', margin: '0 0 14px' }}>Contributor activity</h3>
               {data.contributors.length ? <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
+                  <caption style={{ ...muted, textAlign: 'left', paddingBottom: 8 }}>Top 12 contributors in the returned sample, ordered by observable events.</caption>
                   <thead><tr style={{ color: '#9ba9bf' }}>
-                    <th style={{ padding: '8px 6px' }}>Contributor</th><th style={{ padding: '8px 6px' }}>Commits</th><th style={{ padding: '8px 6px' }}>PRs</th><th style={{ padding: '8px 6px' }}>Reviews</th>
+                    <th scope="col" style={{ padding: '8px 6px' }}>Contributor</th><th scope="col" style={{ padding: '8px 6px' }}>Commits</th><th scope="col" style={{ padding: '8px 6px' }}>PRs</th><th scope="col" style={{ padding: '8px 6px' }}>Reviews</th>
                   </tr></thead>
                   <tbody>{data.contributors.slice(0, 12).map(person => <tr key={person.login || person.display_name} style={{ borderTop: '1px solid #24334b' }}>
-                    <td style={{ padding: '10px 6px', fontWeight: 600 }}>{person.login ? <a href={`https://github.com/${encodeURIComponent(person.login)}`} target="_blank" rel="noreferrer">{person.display_name}</a> : person.display_name}</td>
+                    <th scope="row" style={{ padding: '10px 6px', fontWeight: 600 }}>{person.login ? <a href={`https://github.com/${encodeURIComponent(person.login)}`} target="_blank" rel="noreferrer">{person.display_name}</a> : person.display_name}</th>
                     <td style={{ padding: '10px 6px' }}>{person.commits}</td>
                     <td style={{ padding: '10px 6px' }}>{person.authored_pull_requests}</td>
                     <td style={{ padding: '10px 6px' }}>{person.reviews_given}</td>
@@ -134,8 +160,8 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
               </div> : <p style={muted}>No contributor activity was returned in this window.</p>}
             </div>
           </div>
-          {(data.scope.commit_sample_capped || data.scope.reviews_sampled) &&
-            <p style={{ color: '#ffbd69', fontSize: 13, marginTop: 16 }}>Sampling limits apply: {data.scope.commit_sample_capped ? 'the 100-commit result cap was reached. ' : ''}{data.scope.reviews_sampled ? 'reviews were fetched for only the 15 most recently updated pull requests.' : ''}</p>}
+          {data.scope.reviews_sampled &&
+            <p style={{ color: '#ffbd69', fontSize: 13, marginTop: 16 }}>Review sampling limit applies: review details were fetched for only {data.scope.review_lookups_performed} of {data.scope.pull_requests_returned} returned pull requests.</p>}
           <details style={{ marginTop: 16, color: '#9ba9bf', fontSize: 12 }}>
             <summary style={{ cursor: 'pointer' }}>Methodology and limitations</summary>
             <ul>{data.methodology.notes.map(note => <li key={note} style={{ marginTop: 6 }}>{note}</li>)}</ul>
