@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     github_client_secret: str = ""
     github_callback_url: str = "http://localhost:8000/api/v1/integrations/github/callback"
     token_encryption_key: str = ""
+    redis_url: str = ""
     model_config = SettingsConfigDict(env_file="../../.env", extra="ignore")
 
     @property
