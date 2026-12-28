@@ -5,7 +5,7 @@ import { serializeCsv } from './snapshot-csv.mjs';
 test('serializes rows with RFC-style quoting for commas, quotes and newlines', () => {
   assert.equal(
     serializeCsv([['name', 'notes'], ['alpha, beta', 'said "hello"'], ['line one\nline two', null]]),
-    'name,notes\r\n"alpha, beta","said ""hello""" \r\n"line one\nline two",\r\n'.replace('""" \r\n', '"""\r\n'),
+    'name,notes\r\n"alpha, beta","said ""hello"""\r\n"line one\nline two",\r\n',
   );
 });
 
