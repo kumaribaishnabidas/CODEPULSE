@@ -211,8 +211,9 @@ def repository_activity(
         .order_by(SourceQualitySnapshot.captured_at.desc())
         .limit(MAX_SNAPSHOTS)
     ).all()
+    issue_items = [item for item in issues if isinstance(item, dict) and not isinstance(item.get("pull_request"), dict)]
     events = [
-        event for event in build_activity_timeline(commits, issues, snapshots, pull_requests)
+        event for event in build_activity_timeline(commits, issue_items, snapshots, pull_requests)
         if (_parse_date(event["occurred_at"]) or since_dt) >= since_dt
     ]
     return {
@@ -223,7 +224,7 @@ def repository_activity(
             "window_days": WINDOW_DAYS,
             "commits_returned": len(commits),
             "commit_sample_capped": len(commits) == MAX_COMMITS,
-            "issues_returned": len(issues),
+            "issues_returned": len(issue_items),\n            "issue_records_scanned": len(issues),
             "issue_sample_capped": len(issues) == MAX_ISSUES,
             "pull_requests_returned": len(pull_requests),
             "pull_request_sample_capped": len(pull_requests) == MAX_PULL_REQUESTS,
