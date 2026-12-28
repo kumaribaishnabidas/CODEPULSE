@@ -45,7 +45,7 @@ export default function Integrations() {
     return()=>{loadRequest.current+=1;};
   },[]);
   async function connect(){setBusy(true);setError('');try{const d=await request('/connect');window.location.href=d.authorization_url;}catch(e){setError(e instanceof Error?e.message:'Could not start GitHub connection');setBusy(false);}}
-  async function sync(){setBusy(true);setError('');try{const d=await request('/repositories/sync','POST');setMessage(`Synchronized ${d.synced} public repositories.`);await load();}catch(e){setError(e instanceof Error?e.message:'Synchronization failed');}finally{setBusy(false);}}
+  async function sync(){setBusy(true);setError('');try{const d=await request('/repositories/sync','POST');const refreshed=await load();setMessage(refreshed?`Synchronized ${d.synced} public repositories.`:`Synchronization completed for ${d.synced} repositories, but the displayed list could not be refreshed.`);}catch(e){setError(e instanceof Error?e.message:'Synchronization failed');}finally{setBusy(false);}}
   async function loadInstalledRepos(){
     setAppBusy(true);setAppError('');
     try{
@@ -67,10 +67,13 @@ export default function Integrations() {
       });
       const data=await response.json();
       if(!response.ok)throw new Error(data.detail||'Repository import failed.');
-      const repositoryList=await request('/repositories');
-      setRepos(repositoryList);
       setMessage(`Imported ${data.imported} new repositories and updated ${data.updated} existing repositories.`);
       setSelectedAppRepoIds([]);
+      try {
+        setRepos(await request('/repositories'));
+      } catch {
+        setAppError('Repositories were imported successfully, but the displayed list could not be refreshed. Reload the integration page to see the latest list.');
+      }
     }catch(e){setAppError(e instanceof Error?e.message:'Repository import failed.');}
     finally{setAppBusy(false);}
   }
