@@ -157,7 +157,10 @@ def repository_activity(
         .order_by(SourceQualitySnapshot.captured_at.desc())
         .limit(MAX_SNAPSHOTS)
     ).all()
-    events = [\n        event for event in build_activity_timeline(commits, issues, snapshots)\n        if (_parse_date(event["occurred_at"]) or since_dt) >= since_dt\n    ]
+    events = [
+        event for event in build_activity_timeline(commits, issues, snapshots)
+        if (_parse_date(event["occurred_at"]) or since_dt) >= since_dt
+    ]
     return {
         "repository": repository.full_name,
         "generated_at": datetime.now(timezone.utc).isoformat(),
