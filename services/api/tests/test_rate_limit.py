@@ -5,7 +5,9 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
-from app.rate_limit import InMemoryRateLimiter, auth_rate_limiter
+from fastapi import HTTPException, Request
+
+from app.rate_limit import InMemoryRateLimiter, RedisRateLimiter, auth_rate_limiter, rate_limit_auth_endpoint
 
 
 def test_sliding_window_limiter_allows_limit_then_blocks_until_window_expires(monkeypatch):
@@ -116,3 +118,65 @@ def test_github_app_import_endpoint_returns_429_after_ten_attempts():
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
 
+
+
+
+def test_redis_limiter_uses_atomic_script_and_returns_retry_after():
+    class FakeRedis:
+        def __init__(self, result):
+            self.result = result
+            self.call = None
+
+        def eval(self, script, key_count, key, limit, window_ms, member):
+            self.call = (script, key_count, key, limit, window_ms, member)
+            return self.result
+
+    client = FakeRedis(12)
+    limiter = RedisRateLimiter(client)
+
+    assert limiter.check("login:127.0.0.1", 10, 900) == 12
+    script, key_count, key, limit, window_ms, member = client.call
+    assert key_count == 1
+    assert key.startswith("codepulse:rate-limit:")
+    assert limit == 10
+    assert window_ms == 900_000
+    assert member
+    assert "ZREMRANGEBYSCORE" in script
+    assert "redis.call('TIME')" in script
+
+
+def test_redis_limiter_returns_none_when_request_is_allowed():
+    class FakeRedis:
+        def eval(self, *args):
+            return 0
+
+    assert RedisRateLimiter(FakeRedis()).check("login:127.0.0.1", 10, 900) is None
+
+
+def test_configured_redis_failure_fails_closed(monkeypatch):
+    import app.rate_limit as rate_limit
+
+    class BrokenLimiter:
+        def check(self, *args):
+            raise ConnectionError("redis unavailable")
+
+    monkeypatch.setattr(rate_limit.settings, "redis_url", "redis://redis.example.com:6379/0")
+    monkeypatch.setattr(rate_limit, "_configured_limiter", lambda: BrokenLimiter())
+    request = Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/auth/login",
+            "headers": [],
+            "client": ("127.0.0.1", 12345),
+            "server": ("testserver", 80),
+            "scheme": "http",
+            "query_string": b"",
+        }
+    )
+
+    with pytest.raises(HTTPException) as error:
+        rate_limit_auth_endpoint("login", 10, 900)(request)
+
+    assert error.value.status_code == 503
+    assert error.value.headers["Retry-After"] == "5"
