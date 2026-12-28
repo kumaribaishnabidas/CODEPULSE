@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .auth import current_user
 from .database import get_db
-from .github_integration import API, access_token, headers
+from .github_integration import API, repository_access_token, headers
 from .models import GitHubConnection, Repository, User
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["repository intelligence"])
@@ -53,10 +53,7 @@ def repository_insights(
     connection = db.scalar(
         select(GitHubConnection).where(GitHubConnection.user_id == user.id)
     )
-    if not connection:
-        raise HTTPException(409, "Connect GitHub before requesting repository insights")
-
-    token = access_token(connection)
+    token = repository_access_token(connection, repository)
     since = (datetime.now(timezone.utc) - timedelta(days=30)).date().isoformat()
     encoded_name = quote(repository.full_name, safe="/")
     base = f"{API}/repos/{encoded_name}"
