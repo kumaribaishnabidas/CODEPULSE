@@ -31,3 +31,20 @@ export function filterWorkQueueGroups(groups, query = '', category = 'all') {
       }),
     }));
 }
+
+/**
+ * Count distinct GitHub issues/PRs represented across groups without
+ * double-counting an item that appears in multiple attention categories.
+ * GitHub shares issue numbers between issues and pull requests in a repository.
+ */
+export function countUniqueWorkItems(groups) {
+  const numbers = new Set();
+  for (const group of Array.isArray(groups) ? groups : []) {
+    for (const item of Array.isArray(group?.items) ? group.items : []) {
+      if (Number.isSafeInteger(item?.number) && item.number > 0) {
+        numbers.add(item.number);
+      }
+    }
+  }
+  return numbers.size;
+}
