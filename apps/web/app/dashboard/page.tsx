@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterByFields } from '../../lib/activity-filter.mjs';
 import { compareSnapshots, formatSnapshotDelta } from '../../lib/snapshot-diff.mjs';
+import { serializeCsv } from '../../lib/snapshot-csv.mjs';
 import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
 import WorkQueuePanel from '../../components/WorkQueuePanel';
@@ -19,6 +20,14 @@ type Quality = {repository:string;branch:string;generated_at:string;scope:{files
 const panel:CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
 const small:React.CSSProperties={color:'#9ba9bf',fontSize:13};
 function date(value:string){return new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
+function downloadSnapshotCsv(name:string, rows:unknown[][]){
+  const csv=serializeCsv(rows);
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;link.download=`codepulse-${name}-snapshots.csv`;
+  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
 export default function Dashboard() {
   const [user,setUser]=useState<{full_name:string;email:string}|null>(null);
   const [repos,setRepos]=useState<Repo[]>([]);
@@ -144,8 +153,8 @@ export default function Dashboard() {
           <p style={{...small,marginTop:12}}>Buckets use committer dates and are independent weekly counts. This is repository activity, not a measure of individual productivity.</p>
         </section>
         <section className="panel" style={{marginTop:18}}>
-          <div className="eyebrow">PERSISTED HISTORY</div>
-          <h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Repository snapshots</h2>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><div><div className="eyebrow">PERSISTED HISTORY</div>
+          <h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Repository snapshots</h2></div><button className="btn ghost" disabled={snapshots.length===0} onClick={()=>downloadSnapshotCsv('repository-activity', [['Captured at','Commits · 30 days','Open pull requests','Merged PRs · 30 days','Open issues','Weekly commits'], ...snapshots.map(item=>[item.captured_at,item.metrics.commits_last_30_days,item.metrics.open_pull_requests,item.metrics.merged_pull_requests_last_30_days,item.metrics.open_issues,item.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)])])}>Export CSV</button></div>
           <p style={small}>Saved after successful refreshes. Compare actual recorded metrics over time; older snapshots are not backfilled.</p>
           {snapshotError?<p className="notice" role="alert">{snapshotError}</p>:snapshots.length===0?<p style={small}>No saved snapshots are available yet. Refresh insights to record the first snapshot.</p>:<>
             {snapshotDeltas&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,margin:'14px 0'}}>
@@ -234,7 +243,7 @@ export default function Dashboard() {
               ].map(([label,value])=><div key={label} style={{background:'#0b1422',borderRadius:12,padding:14}}><div style={small}>{label}</div><div style={{font:'700 25px Space Grotesk',marginTop:8}}>{value===null?'—':value}</div></div>)}
             </div>
             <section style={{marginTop:22}}>
-              <h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Source-quality history</h3>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Source-quality history</h3><button className="btn ghost" disabled={qualitySnapshots.length===0} onClick={()=>downloadSnapshotCsv('source-quality', [['Captured at','Maintenance index','Maintenance band','Source lines','Functions','Long functions','TODO markers','Python average complexity'], ...qualitySnapshots.map(item=>[item.captured_at,item.maintenance_health.score,item.maintenance_health.band,item.summary.total_lines,item.summary.functions,item.summary.long_functions,item.summary.todo_markers,item.summary.average_python_function_complexity])])}>Export CSV</button></div>
               <p style={small}>Changes between the two most recent successful source inspections. Historical records begin after this feature is deployed; earlier analyses are not reconstructed.</p>
               {qualitySnapshotError?<p className="notice" role="alert">{qualitySnapshotError}</p>:qualitySnapshots.length<2?<p style={small}>{qualitySnapshots.length===0?'The first source-quality snapshot was not returned yet.':'One snapshot is recorded. Refresh the analysis later to calculate changes.'}</p>:(()=>{
                 const latest=qualitySnapshots[0];
