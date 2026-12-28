@@ -14,7 +14,7 @@ type Activity = {sha:string;message:string;author:string;url:string;date:string}
 type WorkItem = {number:number;title:string;state:string;author:string;url:string;updated_at:string};
 type Insights = {repository:Repo;period:{days:number;since:string};metrics:{commits_last_30_days:number;open_pull_requests:number;merged_pull_requests_last_30_days:number;open_issues:number};weekly_commit_activity:Array<{week_start:string;week_end:string;commits:number}>;recent_commits:Activity[];recent_pull_requests:WorkItem[];recent_issues:WorkItem[];generated_at:string};
 type Snapshot = {id:string;captured_at:string;metrics:Insights['metrics'];weekly_commit_activity:Insights['weekly_commit_activity']};
-type Quality = {repository:string;branch:string;generated_at:string;scope:{files_analyzed:number;files_available:number;file_limit:number;truncated:boolean};summary:{total_lines:number;long_files:number;todo_markers:number;long_functions:number;python_parse_errors:number;average_python_function_complexity:number;max_python_function_complexity:number};languages:Record<string,number>;files:Array<{path:string;language:string;lines:number;todo_markers:number;long_file:boolean;functions:number;long_functions:number;max_function_lines:number;average_function_complexity:number|null;max_function_complexity:number|null;parse_error:string|null}>;methodology:{limitations:string[]}};
+type Quality = {repository:string;branch:string;generated_at:string;scope:{files_analyzed:number;files_available:number;file_limit:number;truncated:boolean};summary:{total_lines:number;long_files:number;todo_markers:number;functions:number;long_functions:number;python_files:number;python_functions:number;python_parse_errors:number;average_python_function_complexity:number|null;max_python_function_complexity:number};maintenance_health:{score:number|null;band:string;factors:Array<{key:string;label:string;observed:string|number|null;weight:number;penalty:number;threshold:string}>;method:string};languages:Record<string,number>;files:Array<{path:string;language:string;lines:number;todo_markers:number;long_file:boolean;functions:number;long_functions:number;max_function_lines:number;average_function_complexity:number|null;max_function_complexity:number|null;parse_error:string|null}>;methodology:{limitations:string[]}};
 const panel:CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
 const small:React.CSSProperties={color:'#9ba9bf',fontSize:13};
 function date(value:string){return new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
@@ -185,6 +185,22 @@ export default function Dashboard() {
             {quality&&<span style={small}>{quality.scope.files_analyzed} of {quality.scope.files_available} eligible files analyzed</span>}
           </div>
           {qualityError?<p className="notice" role="alert">{qualityError}</p>:!quality?<p className="muted">Source analysis is loading…</p>:<>
+            <div style={{display:'grid',gridTemplateColumns:'minmax(180px,0.7fr) minmax(280px,1.3fr)',gap:14,marginTop:16}}>
+              <div style={{background:'#0b1422',border:'1px solid #31415c',borderRadius:12,padding:16}}>
+                <div style={small}>MAINTENANCE SIGNAL INDEX</div>
+                <div style={{font:'700 42px Space Grotesk',marginTop:8}}>{quality.maintenance_health.score===null?'—':quality.maintenance_health.score}<span style={{fontSize:16,color:'#9ba9bf'}}>{quality.maintenance_health.score===null?'':' / 100'}</span></div>
+                <div style={{font:'600 14px Space Grotesk',marginTop:4}}>{quality.maintenance_health.band}</div>
+                <p style={{...small,marginTop:10}}>A deterministic heuristic from the inspected source sample, not an industry-standard grade or security rating.</p>
+              </div>
+              <div style={{background:'#0b1422',border:'1px solid #24334b',borderRadius:12,padding:16}}>
+                <div style={{font:'600 15px Space Grotesk',marginBottom:10}}>Score breakdown</div>
+                {quality.maintenance_health.factors.length===0?<p style={small}>Not enough source data to calculate the index.</p>:quality.maintenance_health.factors.map(factor=><div key={factor.key} style={{padding:'8px 0',borderTop:'1px solid #24334b'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><strong style={{fontSize:13}}>{factor.label}</strong><span style={small}>−{factor.penalty} / {factor.weight} points</span></div>
+                  <div style={small}>Observed: {factor.observed===null?'Not available':factor.observed} · Full penalty threshold: {factor.threshold}</div>
+                </div>)}
+              </div>
+            </div>
+            <p style={{...small,marginTop:10}}>{quality.maintenance_health.method} Lower penalties indicate fewer measured maintenance signals. Factors without applicable data are excluded and remaining weights are normalized.</p>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:12,marginTop:16}}>
               {[
                 ['Source lines',quality.summary.total_lines],
