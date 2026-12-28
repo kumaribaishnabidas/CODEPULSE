@@ -47,7 +47,7 @@ def test_maintenance_score_is_transparent_and_penalizes_measured_signals():
     result = calculate_maintenance_score(summary, files_analyzed=10)
 
     assert 0 <= result["score"] <= 100
-    assert result["band"] == "Needs attention"
+    assert result["band"] == "High attention"
     assert {factor["key"] for factor in result["factors"]} == {
         "long_files", "long_functions", "todo_density",
         "python_parse_errors", "python_complexity",
