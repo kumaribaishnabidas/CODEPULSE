@@ -1,7 +1,13 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi import HTTPException
 
-from app.github_integration import _public_selected_repositories
+from app.github_integration import (
+    _public_selected_repositories,
+    headers,
+    repository_access_token,
+)
 
 
 def test_selected_public_repositories_returns_requested_order():
@@ -51,3 +57,25 @@ def test_non_positive_repository_ids_are_rejected():
         _public_selected_repositories([], [0])
 
     assert error.value.status_code == 422
+
+
+
+def test_public_repository_can_use_anonymous_read_access():
+    repository = SimpleNamespace(is_private=False)
+
+    assert repository_access_token(None, repository) == ""
+    assert "Authorization" not in headers("")
+
+
+def test_private_repository_requires_a_linked_github_connection():
+    repository = SimpleNamespace(is_private=True)
+
+    with pytest.raises(HTTPException) as error:
+        repository_access_token(None, repository)
+
+    assert error.value.status_code == 409
+
+
+def test_github_headers_include_bearer_only_when_token_exists():
+    assert headers("installation-token")["Authorization"] == "Bearer installation-token"
+    assert "Authorization" not in headers("")
