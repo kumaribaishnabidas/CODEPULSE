@@ -92,6 +92,7 @@ def test_github_headers_include_bearer_only_when_token_exists():
 def test_installation_repository_discovery_rejects_truncated_page_limit(monkeypatch):
     class Response:
         status_code = 200
+        headers = {}
 
         def raise_for_status(self):
             return None
@@ -132,6 +133,7 @@ def test_installation_repository_discovery_rejects_truncated_page_limit(monkeypa
 def test_installation_repository_discovery_stops_on_short_page(monkeypatch):
     class Response:
         status_code = 200
+        headers = {}
 
         def raise_for_status(self):
             return None
