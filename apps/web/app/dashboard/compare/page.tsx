@@ -202,7 +202,7 @@ export default function RepositoryComparisonPage() {
                 <p style={muted}>Generated: {new Date(item.generated_at).toLocaleString()}</p>
               </div>)}
             </div>
-            <ul style={muted}>{[...new Set([...left.methodology.limitations, ...right.methodology.limitations])].map(item => <li key={item}>{item}</li>)}</ul>
+            <ul style={muted}>{Array.from(new Set([...left.methodology.limitations, ...right.methodology.limitations])).map(item => <li key={item}>{item}</li>)}</ul>
             <p style={muted}>The maintenance signal index is heuristic, not a definitive maintainability score. Compare repositories as diagnostic context, not as a ranking of developer or team performance.</p>
           </section>
         </>}
