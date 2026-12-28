@@ -11,6 +11,7 @@ from .auth import current_user
 from .database import get_db
 from .github_integration import API, repository_access_token, headers
 from .models import GitHubConnection, Repository, User
+from .rate_limit import rate_limit_auth_endpoint
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["repository work queue"])
 MAX_ITEMS = 50
@@ -115,7 +116,7 @@ def build_work_queue(pulls, issues, now=None):
     }
 
 
-@router.get("/{repository_id}/work-queue")
+@router.get("/{repository_id}/work-queue", dependencies=[Depends(rate_limit_auth_endpoint("repository_work_queue", 20, 60))])
 def repository_work_queue(
     repository_id: str,
     user: User = Depends(current_user),
