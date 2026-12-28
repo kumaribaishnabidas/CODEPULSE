@@ -124,7 +124,7 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <div className="eyebrow">TEAM ACTIVITY · LAST 90 DAYS</div>
-          <h2 id="contribution-panel-title" style={{ font: '600 22px Space Grotesk', margin: '8px 0' }}>Contributions & collaboration</h2>
+          <h2 id="contribution-panel-title" style={{ font: '600 22px system-ui', margin: '8px 0' }}>Contributions & collaboration</h2>
           <p style={muted}>Observable GitHub activity across contributors, pull requests and reviews.</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -142,40 +142,40 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12, marginTop: 16 }}>
             <div style={{ background: '#0b1422', borderRadius: 12, padding: 14 }}>
               <div style={muted}>Average first review</div>
-              <div style={{ font: '700 23px Space Grotesk', marginTop: 8 }}>{duration(data.collaboration.average_first_review_hours)}</div>
+              <div style={{ font: '700 23px system-ui', marginTop: 8 }}>{duration(data.collaboration.average_first_review_hours)}</div>
             </div>
             <div style={{ background: '#0b1422', borderRadius: 12, padding: 14 }}>
               <div style={muted}>Average merge time</div>
-              <div style={{ font: '700 23px Space Grotesk', marginTop: 8 }}>{duration(data.collaboration.average_merge_hours)}</div>
+              <div style={{ font: '700 23px system-ui', marginTop: 8 }}>{duration(data.collaboration.average_merge_hours)}</div>
             </div>
             <div style={{ background: '#0b1422', borderRadius: 12, padding: 14 }}>
               <div style={muted}>Pull requests sampled</div>
-              <div style={{ font: '700 23px Space Grotesk', marginTop: 8 }}>{data.collaboration.pull_requests_in_sample}</div>
+              <div style={{ font: '700 23px system-ui', marginTop: 8 }}>{data.collaboration.pull_requests_in_sample}</div>
             </div>
             <div style={{ background: '#0b1422', borderRadius: 12, padding: 14 }}>
               <div style={muted}>PRs with review data</div>
-              <div style={{ font: '700 23px Space Grotesk', marginTop: 8 }}>{data.collaboration.reviewed_pull_requests}</div>
+              <div style={{ font: '700 23px system-ui', marginTop: 8 }}>{data.collaboration.reviewed_pull_requests}</div>
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 20, marginTop: 24 }}>
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-                <h3 style={{ font: '600 17px Space Grotesk', margin: '0 0 6px' }}>Weekly commit trend</h3>
+                <h3 style={{ font: '600 17px system-ui', margin: '0 0 6px' }}>Weekly commit trend</h3>
                 <span style={muted}>{trendSummary.weeksReported} weeks reported</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, margin: '10px 0 16px' }}>
                 <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
                   <div style={muted}>Commits in sample</div>
-                  <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.totalCommits}</strong>
+                  <strong style={{ display: 'block', font: '600 20px system-ui', marginTop: 5 }}>{trendSummary.totalCommits}</strong>
                 </div>
                 <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
                   <div style={muted}>Avg. active week</div>
-                  <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.averagePerWeek.toFixed(1)}</strong>
+                  <strong style={{ display: 'block', font: '600 20px system-ui', marginTop: 5 }}>{trendSummary.averagePerWeek.toFixed(1)}</strong>
                 </div>
                 <div style={{ background: '#0b1422', borderRadius: 9, padding: 10 }}>
                   <div style={muted}>Peak week</div>
-                  <strong style={{ display: 'block', font: '600 20px Space Grotesk', marginTop: 5 }}>{trendSummary.peakCommits}</strong>
+                  <strong style={{ display: 'block', font: '600 20px system-ui', marginTop: 5 }}>{trendSummary.peakCommits}</strong>
                 </div>
               </div>
               {data.commit_trend.length ? <div aria-label={`Weekly commits over ${trendSummary.weeksReported} reported weeks; ${trendSummary.totalCommits} commits in the returned sample`} role="img" style={{ display: 'grid', gap: 9 }}>
@@ -193,7 +193,7 @@ export default function ContributionPanel({ repositoryId }: { repositoryId: stri
               {data.scope.commit_sample_capped && <p style={{ color: '#ffbd69', fontSize: 12, lineHeight: 1.6 }}>The 100-commit API sample limit was reached. Weekly totals and averages may under-represent repository activity.</p>}
             </div>
             <div>
-              <h3 style={{ font: '600 17px Space Grotesk', margin: '0 0 14px' }}>Contributor activity</h3>
+              <h3 style={{ font: '600 17px system-ui', margin: '0 0 14px' }}>Contributor activity</h3>
               {data.contributors.length ? <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' }}>
                   <caption style={{ ...muted, textAlign: 'left', paddingBottom: 8 }}>Top 12 contributors in the returned sample, ordered by observable events.</caption>
