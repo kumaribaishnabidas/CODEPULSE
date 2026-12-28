@@ -146,7 +146,12 @@ def callback(code: str = Query(...), state: str = Query(...), db: Session = Depe
 @router.get("/status")
 def status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     row = db.scalar(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
-    return {\n        "connected": bool(row),\n        "login": row.github_login if row else None,\n        "connected_at": row.connected_at if row else None,\n        "last_synced_at": row.last_synced_at if row else None,\n    }
+    return {
+        "connected": bool(row),
+        "login": row.github_login if row else None,
+        "connected_at": row.connected_at if row else None,
+        "last_synced_at": row.last_synced_at if row else None,
+    }
 
 def access_token(row):
     try:
