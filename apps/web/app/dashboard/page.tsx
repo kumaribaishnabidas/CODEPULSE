@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { filterByFields } from '../../lib/activity-filter.mjs';
 import { compareSnapshots, formatSnapshotDelta } from '../../lib/snapshot-diff.mjs';
+import { filterSnapshotHistory } from '../../lib/snapshot-history.mjs';
 import { serializeCsv } from '../../lib/snapshot-csv.mjs';
 import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
@@ -34,6 +35,8 @@ export default function Dashboard() {
   const [selected,setSelected]=useState('');
   const [insights,setInsights]=useState<Insights|null>(null);
   const [snapshots,setSnapshots]=useState<Snapshot[]>([]);
+  const [snapshotRange,setSnapshotRange]=useState<'all'|'7'|'30'|'90'>('all');
+  const [snapshotSort,setSnapshotSort]=useState<'newest'|'oldest'>('newest');
   const [snapshotError,setSnapshotError]=useState('');
   const [quality,setQuality]=useState<Quality|null>(null);
   const [qualitySnapshots,setQualitySnapshots]=useState<QualitySnapshot[]>([]);
@@ -49,6 +52,7 @@ export default function Dashboard() {
   const filteredPullRequests = useMemo(() => filterByFields(insights?.recent_pull_requests || [], activityQuery, item => [item.title, item.author, String(item.number), item.state]), [insights, activityQuery]);
   const filteredIssues = useMemo(() => filterByFields(insights?.recent_issues || [], activityQuery, item => [item.title, item.author, String(item.number)]), [insights, activityQuery]);
   const snapshotDeltas = useMemo(() => compareSnapshots(snapshots), [snapshots]);
+  const visibleSnapshots = useMemo(() => filterSnapshotHistory(snapshots, { rangeDays: snapshotRange === 'all' ? null : Number(snapshotRange), sort: snapshotSort }), [snapshots, snapshotRange, snapshotSort]);
   const api=useCallback(async(path:string)=>{
     const response=await authenticatedFetch(path);
     const data=await response.json();
@@ -154,9 +158,10 @@ export default function Dashboard() {
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><div><div className="eyebrow">PERSISTED HISTORY</div>
-          <h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Repository snapshots</h2></div><button className="btn ghost" disabled={snapshots.length===0} onClick={()=>downloadSnapshotCsv('repository-activity', [['Captured at','Commits · 30 days','Open pull requests','Merged PRs · 30 days','Open issues','Weekly commits'], ...snapshots.map(item=>[item.captured_at,item.metrics.commits_last_30_days,item.metrics.open_pull_requests,item.metrics.merged_pull_requests_last_30_days,item.metrics.open_issues,item.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)])])}>Export CSV</button></div>
+          <h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Repository snapshots</h2></div><div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><label style={small}>Period <select aria-label="Filter snapshot history by period" value={snapshotRange} onChange={event=>setSnapshotRange(event.target.value as 'all'|'7'|'30'|'90')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label style={small}>Order <select aria-label="Sort snapshot history" value={snapshotSort} onChange={event=>setSnapshotSort(event.target.value as 'newest'|'oldest')} style={{marginLeft:5,background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:8,padding:8}}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label><button className="btn ghost" disabled={visibleSnapshots.length===0} onClick={()=>downloadSnapshotCsv('repository-activity', [['Captured at','Commits · 30 days','Open pull requests','Merged PRs · 30 days','Open issues','Weekly commits'], ...visibleSnapshots.map(item=>[item.captured_at,item.metrics.commits_last_30_days,item.metrics.open_pull_requests,item.metrics.merged_pull_requests_last_30_days,item.metrics.open_issues,item.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)])])}>Export filtered CSV</button></div></div>
           <p style={small}>Saved after successful refreshes. Compare actual recorded metrics over time; older snapshots are not backfilled.</p>
           {snapshotError?<p className="notice" role="alert">{snapshotError}</p>:snapshots.length===0?<p style={small}>No saved snapshots are available yet. Refresh insights to record the first snapshot.</p>:<>
+            <p style={small}>Showing {visibleSnapshots.length} of {snapshots.length} snapshots. CSV export follows the active period and sort order.</p>
             {snapshotDeltas&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,margin:'14px 0'}}>
               {[
                 ['Commits · 30d',snapshotDeltas.commits_last_30_days],
@@ -171,7 +176,7 @@ export default function Dashboard() {
             <div style={{overflowX:'auto'}}>
             <table style={{width:'100%',borderCollapse:'collapse',minWidth:620,textAlign:'left'}}>
               <thead><tr>{['Captured','Commits · 30d','Open PRs','Merged PRs · 30d','Open issues','Weekly commits'].map(label=><th key={label} style={{padding:'10px 8px',borderBottom:'1px solid #31415c',fontSize:12,color:'#9ba9bf'}}>{label}</th>)}</tr></thead>
-              <tbody>{snapshots.map(snapshot=><tr key={snapshot.id}>
+              <tbody>{visibleSnapshots.map(snapshot=><tr key={snapshot.id}>
                 <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b',whiteSpace:'nowrap'}}>{new Date(snapshot.captured_at).toLocaleString()}</td>
                 <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.metrics.commits_last_30_days}</td>
                 <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.metrics.open_pull_requests}</td>
