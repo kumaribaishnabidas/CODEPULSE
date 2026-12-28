@@ -27,7 +27,7 @@ function downloadSnapshotCsv(name:string, rows:unknown[][]){
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
   link.href=url;link.download=`codepulse-${name}-snapshots.csv`;
-  document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export default function Dashboard() {
   const [user,setUser]=useState<{full_name:string;email:string}|null>(null);
