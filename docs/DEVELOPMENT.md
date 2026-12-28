@@ -149,3 +149,7 @@ Repository search uses a short 180 ms debounce so rapid typing does not recomput
 ## API response security headers
 
 The API applies baseline browser security headers to every response: MIME sniffing is disabled, framing is denied, referrer information is restricted to the origin when crossing origins, and camera, microphone and geolocation access are disabled. Existing explicitly set values are preserved. These headers complement—not replace—authentication, authorization, input validation, secret scanning, dependency review, HTTPS, and deployment-specific CORS configuration. A Content Security Policy is not emitted by the API because the web application's asset and script policy must be configured at the frontend deployment boundary.
+
+## Refresh-token rotation safeguards
+
+Refresh tokens are bound to the user ID and unique refresh-session ID stored at issuance. The refresh endpoint rejects a token whose subject does not match its stored session, checks the stored expiry and active-user state, and atomically marks the session revoked with a conditional database update before issuing a replacement pair. This makes a refresh token single-use under concurrent requests: only one request can successfully rotate a given session. Regression tests cover successful rotation, replay rejection, and subject/session mismatch.
