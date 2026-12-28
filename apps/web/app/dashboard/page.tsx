@@ -10,6 +10,7 @@ import WorkQueuePanel from '../../components/WorkQueuePanel';
 import WorkspaceSidebar from '../../components/WorkspaceSidebar';
 import DashboardSkeleton from '../../components/DashboardSkeleton';
 import { authenticatedFetch } from '../../lib-api';
+import { clearAuthSession } from '../../lib/session-storage.mjs';
 
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
 type Activity = {sha:string;message:string;author:string;url:string;date:string};
@@ -125,7 +126,7 @@ export default function Dashboard() {
     }catch{
       // Local sign-out still completes if the API is unavailable.
     }finally{
-      sessionStorage.clear();
+      clearAuthSession(sessionStorage);
       window.location.href='/login';
     }
   }
