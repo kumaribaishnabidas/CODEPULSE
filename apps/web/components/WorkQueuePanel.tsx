@@ -102,7 +102,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
   return (
     <section style={{ ...panel, marginTop: 18 }}>
       <div className="eyebrow">MAINTENANCE SIGNALS</div>
-      <h2 style={{ font: '600 22px Space Grotesk', margin: '8px 0' }}>Repository attention queue</h2>
+      <h2 style={{ font: '600 22px system-ui', margin: '8px 0' }}>Repository attention queue</h2>
       <p style={muted}>Find open work that may need triage, ownership or review.</p>
       {loading ? <p style={muted}>Loading open pull requests and issues…</p> :
         error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry queue</button></div> :
@@ -118,7 +118,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
               ['Distinct issues flagged', uniqueFlaggedItems.issues],
             ].map(([label, count]) => <div key={label} style={{ background: '#0b1422', borderRadius: 12, padding: 13 }}>
               <div style={muted}>{label}</div>
-              <div style={{ font: '700 23px Space Grotesk', marginTop: 7 }}>{count}</div>
+              <div style={{ font: '700 23px system-ui', marginTop: 7 }}>{count}</div>
             </div>)}
           </div>
           <p style={{ ...muted, margin: '10px 0 0' }}>{uniqueFlaggedCount} distinct items across all queues; items appearing in multiple queues are counted once within their type.</p>
@@ -144,7 +144,7 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
           <p style={{ ...muted, margin: '10px 0 0' }}>{matchingEntries} matching queue entries. Queues may overlap when one item needs more than one kind of attention.</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16, marginTop: 18 }}>
             {filteredGroups.map(group => <div key={group.key}>
-              <h3 style={{ font: '600 15px Space Grotesk', margin: '0 0 10px' }}>{group.title} <span style={muted}>({group.items.length}{query || category !== 'all' ? ` / ${group.count}` : ''})</span></h3>
+              <h3 style={{ font: '600 15px system-ui', margin: '0 0 10px' }}>{group.title} <span style={muted}>({group.items.length}{query || category !== 'all' ? ` / ${group.count}` : ''})</span></h3>
               {group.items.length ? group.items.slice(0, 5).map(item => <div key={item.number} style={{ borderTop: '1px solid #24334b', padding: '10px 0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                   {item.url ? <a href={item.url} target="_blank" rel="noreferrer" style={{ color: '#dbe6f7', fontSize: 13, fontWeight: 600 }}>#{item.number} {item.title}</a> : <span style={{ fontSize: 13 }}>#{item.number} {item.title}</span>}
