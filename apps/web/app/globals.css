@@ -214,7 +214,7 @@ button,select{color:inherit}
 .activity-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .activity-controls>label{color:#b8c5d7;font-size:12px}
 .activity-controls select,.activity-filter select{max-width:100%;padding:10px 12px;border:1px solid #31415c;border-radius:6px;background:#0d1625;color:#edf2ff}
-.activity-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.activity-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:18px}
 .activity-summary>div{display:grid;gap:7px;min-width:0;padding:16px;border:1px solid #24334b;border-radius:6px;background:#101a2a}
 .activity-summary span,.activity-summary small{color:#91a1b7;font-size:11px}
 .activity-summary strong{color:#edf2ff;font-size:24px;font-weight:600}
