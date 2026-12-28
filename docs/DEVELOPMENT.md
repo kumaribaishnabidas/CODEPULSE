@@ -97,3 +97,10 @@ The authenticated account endpoints include:
 - `PATCH /api/v1/auth/me` — updates the signed-in user's display name.
 
 The update endpoint requires a valid access token, trims and validates the display name, rejects empty or unsupported fields, and returns only public profile data. It does not accept email, password, account ID, or activation-state changes. Email remains read-only until a separate verification flow is implemented; this avoids allowing an unverified address to replace the account identity. No database migration is required because the existing `full_name` column supports this update. The web profile page uses this endpoint and reports save success or API validation errors.
+
+
+## Repository language engineering profiles
+
+The code-quality response includes `language_profiles`, an aggregation of the inspected source-file reports grouped by file extension. Each language profile reports analyzed file count, total source lines, detected functions, long functions, long files, and TODO/FIXME/XXX markers. Profiles are ordered by total source lines, descending, with a stable language-name tie-breaker.
+
+These values describe the bounded source sample (up to 80 eligible files, 256 KB per file); they are not extrapolated to uninspected files and are not quality rankings. JavaScript/TypeScript function counts and lengths remain heuristic. The dashboard's Language footprint table is intended to show the composition of the inspected repository sample alongside, not as a replacement for, the maintenance-signal index and per-file findings.
