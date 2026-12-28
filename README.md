@@ -51,6 +51,7 @@ The platform includes a Next.js web application, an Expo mobile application, and
 | **Work queue** | Find stale pull requests, review requests, draft pull requests, stale issues, and unassigned issues. |
 | **Source quality** | Inspect a bounded source-file sample, including file metrics, Python AST complexity indicators, and heuristic recommendations. |
 | **History and exports** | Compare saved activity and source-quality snapshots and export visible results to CSV. |
+| **Activity timeline** | Review commit, issue, pull-request, and analysis-snapshot events; filter by event type and date, inspect event metadata, and export the filtered timeline to formula-safe CSV. |
 | **Account and sessions** | Register, sign in, update a display name, rotate refresh sessions, and revoke account sessions. |
 | **Mobile workspace** | Review repository activity, analytics, queue summaries, and source-quality indicators from an Expo client. |
 
