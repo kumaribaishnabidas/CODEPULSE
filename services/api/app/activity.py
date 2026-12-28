@@ -97,7 +97,7 @@ def build_activity_timeline(commits, issues, snapshots):
             "source": "CODEPULSE",
             "details": {
                 "maintenance_signal_index": (snapshot.maintenance_health or {}).get("score"),
-                "files_analyzed": sum(profile.get("files", 0) for profile in (snapshot.language_profiles or []) if isinstance(profile, dict)),
+                "files_analyzed": sum(profile.get("files", 0) for profile in (getattr(snapshot, "language_profiles", None) or []) if isinstance(profile, dict)),
                 "total_lines": (snapshot.summary or {}).get("total_lines"),
             },
         })
