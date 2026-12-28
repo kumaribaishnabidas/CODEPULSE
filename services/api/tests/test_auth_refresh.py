@@ -82,3 +82,31 @@ def test_refresh_token_subject_must_match_stored_session(client):
     )
 
     assert response.status_code == 401
+
+def test_logout_all_revokes_every_refresh_session(client):
+    first = register(client)
+    second = client.post(
+        "/api/v1/auth/login",
+        json={"email": "refresh@example.com", "password": "safe-password-123"},
+    )
+    assert second.status_code == 200
+    second_tokens = second.json()
+
+    response = client.post(
+        "/api/v1/auth/logout-all",
+        headers={"Authorization": f"Bearer {first['access_token']}"},
+    )
+    assert response.status_code == 204
+
+    for refresh_token in (first["refresh_token"], second_tokens["refresh_token"]):
+        rejected = client.post(
+            "/api/v1/auth/refresh",
+            json={"refresh_token": refresh_token},
+        )
+        assert rejected.status_code == 401
+
+
+def test_logout_all_requires_authentication(client):
+    response = client.post("/api/v1/auth/logout-all")
+
+    assert response.status_code == 401
