@@ -165,3 +165,6 @@ button,select{color:inherit}
 .repository-table-footnote{margin:0;padding:11px 14px;border-top:1px solid #263750}
 @media(max-width:800px){.workspace-shell{padding:92px 18px 40px}.workspace-sidebar{inset:0 0 auto;width:auto;height:66px;flex-direction:row;align-items:center;padding:8px 16px;border-right:0;border-bottom:1px solid #24334b}.workspace-sidebar .brand{padding:0;margin-right:auto;font-size:20px}.workspace-label,.workspace-sidebar-bottom{display:none}.workspace-nav{display:flex;gap:6px}.workspace-nav a{padding:9px 10px;font-size:11px}.workspace-nav a span{display:none}}
 @media(max-width:520px){.workspace-sidebar{height:60px;padding:7px 12px}.workspace-sidebar .brand{font-size:17px}.workspace-nav a{padding:8px;font-size:10px}.workspace-shell{padding:82px 13px 32px}.repository-table-toolbar{align-items:stretch;flex-direction:column}.repository-search{max-width:none}.repository-count{padding-left:2px}}
+
+.workspace-page-actions{display:flex;justify-content:flex-end;margin-bottom:8px}
+@media(max-width:800px){.workspace-page-actions{margin-top:2px;margin-bottom:0}}
