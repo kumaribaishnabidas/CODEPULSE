@@ -30,6 +30,11 @@ def _search_count(client: httpx.Client, token: str, query: str) -> int:
     return int(result.get("total_count", 0))
 
 
+def _commit_count(client: httpx.Client, token: str, query: str) -> int:
+    result = _get(client, f"{API}/search/commits", token, {"q": query, "per_page": 1})
+    return int(result.get("total_count", 0))
+
+
 @router.get("/{repository_id}/insights")
 def repository_insights(
     repository_id: str,
@@ -58,7 +63,7 @@ def repository_insights(
 
     try:
         with httpx.Client(timeout=20) as client:
-            commit_search = _search_count(
+            commit_search = _commit_count(
                 client, token,
                 f"repo:{repository.full_name} committer-date:>={since}",
             )
