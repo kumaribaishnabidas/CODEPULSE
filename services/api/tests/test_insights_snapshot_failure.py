@@ -1,5 +1,3 @@
-from datetime import timezone
-
 import httpx
 import pytest
 from fastapi import HTTPException
@@ -9,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.insights import repository_insights
-from app.models import GitHubConnection, Repository, RepositorySnapshot, User
+from app.models import Repository, RepositorySnapshot, User
 
 
 def test_failed_github_refresh_does_not_persist_a_snapshot(monkeypatch):
