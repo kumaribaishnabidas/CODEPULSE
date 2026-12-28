@@ -191,6 +191,31 @@ def validate_sync_repository_payload(items):
     return items
 
 
+def apply_repository_sync(db: Session, user: User, connection: GitHubConnection, items: list[dict]) -> dict:
+    """Apply validated repository metadata and report actual row changes."""
+    created = updated = unchanged = 0
+    now = datetime.now(timezone.utc)
+    for item in items:
+        row = db.scalar(select(Repository).where(Repository.user_id == user.id, Repository.github_repo_id == str(item["id"])))
+        fields = {"name": item["name"], "full_name": item["full_name"], "description": item.get("description"), "html_url": item["html_url"], "default_branch": item.get("default_branch", "main"), "is_private": bool(item.get("private", False)), "stars": item.get("stargazers_count", 0), "forks": item.get("forks_count", 0), "language": item.get("language")}
+        if row:
+            changed = any(getattr(row, key) != value for key, value in fields.items())
+            if changed:
+                for key, value in fields.items():
+                    setattr(row, key, value)
+                row.updated_at = now
+                updated += 1
+            else:
+                unchanged += 1
+        else:
+            db.add(Repository(user_id=user.id, github_repo_id=str(item["id"]), created_at=now, updated_at=now, **fields))
+            created += 1
+    connection.last_synced_at = now
+    commit_repository_changes(db)
+    return {"synced": len(items), "created": created, "updated": updated, "unchanged": unchanged}
+
+
+
 def sync_repositories(user: User = Depends(current_user), db: Session = Depends(get_db)):
     connection = db.scalar(select(GitHubConnection).where(GitHubConnection.user_id == user.id))
     if not connection:
@@ -222,26 +247,7 @@ def sync_repositories(user: User = Depends(current_user), db: Session = Depends(
     except ValueError:
         raise HTTPException(502, "GitHub returned an unreadable repository response.")
     all_repos = validate_sync_repository_payload(all_repos)
-    created = updated = unchanged = 0
-    now = datetime.now(timezone.utc)
-    for item in all_repos:
-        row = db.scalar(select(Repository).where(Repository.user_id == user.id, Repository.github_repo_id == str(item["id"])))
-        fields = {"name": item["name"], "full_name": item["full_name"], "description": item.get("description"), "html_url": item["html_url"], "default_branch": item.get("default_branch", "main"), "is_private": bool(item.get("private", False)), "stars": item.get("stargazers_count", 0), "forks": item.get("forks_count", 0), "language": item.get("language")}
-        if row:
-            changed = any(getattr(row, key) != value for key, value in fields.items())
-            if changed:
-                for key, value in fields.items():
-                    setattr(row, key, value)
-                row.updated_at = now
-                updated += 1
-            else:
-                unchanged += 1
-        else:
-            db.add(Repository(user_id=user.id, github_repo_id=str(item["id"]), created_at=now, updated_at=now, **fields))
-            created += 1
-    connection.last_synced_at = now
-    commit_repository_changes(db)
-    return {"synced": len(all_repos), "created": created, "updated": updated, "unchanged": unchanged}
+    return apply_repository_sync(db, user, connection, all_repos)
 
 @router.get("/repositories")
 def repositories(user: User = Depends(current_user), db: Session = Depends(get_db)):
