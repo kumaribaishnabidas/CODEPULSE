@@ -1,0 +1,18 @@
+type WorkspaceSidebarProps = { active: 'dashboard' | 'integrations' };
+
+export default function WorkspaceSidebar({ active }: WorkspaceSidebarProps) {
+  return (
+    <aside className="workspace-sidebar" aria-label="Workspace navigation">
+      <a className="brand" href="/" aria-label="CODEPULSE home">CODE<span>PULSE</span><i className="brand-mark" /></a>
+      <div className="workspace-label">WORKSPACE</div>
+      <nav className="workspace-nav">
+        <a className={active === 'dashboard' ? 'active' : ''} href="/dashboard"><span aria-hidden="true">▦</span> Overview</a>
+        <a className={active === 'integrations' ? 'active' : ''} href="/settings/integrations"><span aria-hidden="true">⌘</span> Integrations</a>
+      </nav>
+      <div className="workspace-sidebar-bottom">
+        <div className="workspace-sidebar-note"><span className="status-dot" /> Connected data, clear signals.</div>
+        <a href="/" className="workspace-back-link">← Back to product site</a>
+      </div>
+    </aside>
+  );
+}
