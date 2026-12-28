@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: 'Privacy Policy',
   description: 'How CODEPULSE handles account, repository, and integration data.',
   alternates: { canonical: '/privacy' },
+  robots: { index: false, follow: true },
 };
 
 const sections = [
