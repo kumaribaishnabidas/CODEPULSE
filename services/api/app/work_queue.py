@@ -104,7 +104,7 @@ def build_work_queue(pulls, issues, now=None):
             "stale_pull_request_days": STALE_PR_DAYS,
             "stale_issue_days": STALE_ISSUE_DAYS,
             "notes": [
-                "Only the 50 most recently updated open pull requests and 50 most recently updated open issues are inspected.",
+                "Only the 50 least recently updated open pull requests and 50 least recently updated open issues are inspected to prioritize aging work.",
                 "A pull request is listed as awaiting review only when GitHub reports requested reviewers.",
                 "Staleness is measured from updated_at, not from creation time.",
                 "Queues can overlap; for example, a pull request can be both stale and awaiting review.",
