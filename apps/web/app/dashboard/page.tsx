@@ -12,6 +12,7 @@ type Repo = {id:string;full_name:string;html_url:string;language:string|null;sta
 type Activity = {sha:string;message:string;author:string;url:string;date:string};
 type WorkItem = {number:number;title:string;state:string;author:string;url:string;updated_at:string};
 type Insights = {repository:Repo;period:{days:number;since:string};metrics:{commits_last_30_days:number;open_pull_requests:number;merged_pull_requests_last_30_days:number;open_issues:number};weekly_commit_activity:Array<{week_start:string;week_end:string;commits:number}>;recent_commits:Activity[];recent_pull_requests:WorkItem[];recent_issues:WorkItem[];generated_at:string};
+type Snapshot = {id:string;captured_at:string;metrics:Insights['metrics'];weekly_commit_activity:Insights['weekly_commit_activity']};
 type Quality = {repository:string;branch:string;generated_at:string;scope:{files_analyzed:number;files_available:number;file_limit:number;truncated:boolean};summary:{total_lines:number;long_files:number;todo_markers:number;long_functions:number;python_parse_errors:number;average_python_function_complexity:number;max_python_function_complexity:number};languages:Record<string,number>;files:Array<{path:string;language:string;lines:number;todo_markers:number;long_file:boolean;functions:number;long_functions:number;max_function_lines:number;average_function_complexity:number|null;max_function_complexity:number|null;parse_error:string|null}>;methodology:{limitations:string[]}};
 const panel:CSSProperties={background:'#101a2a',border:'1px solid #24334b',borderRadius:16,padding:20};
 const small:React.CSSProperties={color:'#9ba9bf',fontSize:13};
@@ -21,6 +22,8 @@ export default function Dashboard() {
   const [repos,setRepos]=useState<Repo[]>([]);
   const [selected,setSelected]=useState('');
   const [insights,setInsights]=useState<Insights|null>(null);
+  const [snapshots,setSnapshots]=useState<Snapshot[]>([]);
+  const [snapshotError,setSnapshotError]=useState('');
   const [quality,setQuality]=useState<Quality|null>(null);
   const [qualityError,setQualityError]=useState('');
   const [error,setError]=useState('');
@@ -42,14 +45,21 @@ export default function Dashboard() {
     const requestId=++insightsRequest.current;
     if(activeInsightsRepo.current!==id){
       activeInsightsRepo.current=id;
-      setInsights(null);setQuality(null);setQualityError('');
+      setInsights(null);setSnapshots([]);setSnapshotError('');setQuality(null);setQualityError('');
     }
-    if(!id){setInsights(null);setQuality(null);setRefreshing(false);return;}
+    if(!id){setInsights(null);setSnapshots([]);setQuality(null);setRefreshing(false);return;}
     setRefreshing(true);setError('');setQualityError('');
     try{
       const result=await api('/repositories/'+id+'/insights');
       if(requestId!==insightsRequest.current)return;
       setInsights(result);
+      try{
+        const history=await api('/repositories/'+id+'/snapshots?limit=12');
+        if(requestId===insightsRequest.current)setSnapshots(history.snapshots||[]);
+        if(requestId===insightsRequest.current)setSnapshotError('');
+      }catch(e){
+        if(requestId===insightsRequest.current)setSnapshotError(e instanceof Error?e.message:'Snapshot history is unavailable.');
+      }
       try{
         const qualityResult=await api('/repositories/'+id+'/code-quality');
         if(requestId===insightsRequest.current)setQuality(qualityResult);
@@ -120,6 +130,24 @@ export default function Dashboard() {
             })}
           </div>}
           <p style={{...small,marginTop:12}}>Buckets use committer dates and are independent weekly counts. This is repository activity, not a measure of individual productivity.</p>
+        </section>
+        <section className="panel" style={{marginTop:18}}>
+          <div className="eyebrow">PERSISTED HISTORY</div>
+          <h2 style={{font:'600 20px Space Grotesk',margin:'8px 0'}}>Repository snapshots</h2>
+          <p style={small}>Saved after successful refreshes. Compare actual recorded metrics over time; older snapshots are not backfilled.</p>
+          {snapshotError?<p className="notice" role="alert">{snapshotError}</p>:snapshots.length===0?<p style={small}>No saved snapshots are available yet. Refresh insights to record the first snapshot.</p>:<div style={{overflowX:'auto'}}>
+            <table style={{width:'100%',borderCollapse:'collapse',minWidth:620,textAlign:'left'}}>
+              <thead><tr>{['Captured','Commits · 30d','Open PRs','Merged PRs · 30d','Open issues','Weekly commits'].map(label=><th key={label} style={{padding:'10px 8px',borderBottom:'1px solid #31415c',fontSize:12,color:'#9ba9bf'}}>{label}</th>)}</tr></thead>
+              <tbody>{snapshots.map(snapshot=><tr key={snapshot.id}>
+                <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b',whiteSpace:'nowrap'}}>{new Date(snapshot.captured_at).toLocaleString()}</td>
+                <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.metrics.commits_last_30_days}</td>
+                <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.metrics.open_pull_requests}</td>
+                <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.metrics.merged_pull_requests_last_30_days}</td>
+                <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.metrics.open_issues}</td>
+                <td style={{padding:'12px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.weekly_commit_activity.reduce((sum,week)=>sum+week.commits,0)}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>}
         </section>
         <section className="panel" style={{marginTop:18}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap'}}>
