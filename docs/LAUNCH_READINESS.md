@@ -167,3 +167,6 @@ The feed is intentionally bounded to a 90-day window, at most 50 commits, 50 iss
 ### Activity event inspection
 
 Each timeline event can be selected to inspect its structured metadata without leaving the activity page. Commit details include the SHA, full commit message, author, and commit date. Issue and pull-request details include the GitHub number, title, current state where supplied, creator, and available lifecycle timestamps. Snapshot details expose the metrics stored with that local snapshot. GitHub remains the source of truth for the linked record; unavailable fields are omitted rather than inferred. The detail view is keyboard-operable, exposes its selected state, and adapts to narrow screens.
+
+
+The activity timeline supports client-side 7-, 30-, and 90-day views, event-type filtering, and ascending or descending chronology within the bounded 90-day API response. These controls do not increase GitHub API usage. Repository switches and refreshes use request sequencing so a slower earlier response cannot overwrite the currently selected repository's activity.
