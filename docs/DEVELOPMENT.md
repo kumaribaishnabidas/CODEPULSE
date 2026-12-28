@@ -127,3 +127,7 @@ The web dashboard provides a CSV export for the currently loaded contribution an
 
 The repository attention queue also supports a CSV export of the returned queue entries. Each row identifies the queue, issue / pull-request number, title, author, assignees, labels, age, requested reviewers, and GitHub URL. Items that occur in multiple queues intentionally appear once per queue so the export preserves the reason each item was flagged. Exported rows reflect the API's bounded sample and are not a complete inventory when the queue sampling warning is active. The same formula-safe CSV serializer is used; export generation stays in the browser.
 The attention-queue export row mapping is covered by Node unit tests, including overlapping queue membership, empty exports, and malformed group rejection. CSV serialization itself is covered separately by the shared serializer tests.
+
+## Snapshot history controls
+
+The repository activity history supports rolling 7-, 30-, and 90-day filters plus an all-time view and newest-first / oldest-first ordering. The visible table and its CSV export use the same filtered, sorted records. Invalid capture timestamps are excluded from the view; the underlying API history is unchanged. Filtering is client-side over the 12 snapshots currently requested by the dashboard, so it does not imply that older server-side records are loaded.
