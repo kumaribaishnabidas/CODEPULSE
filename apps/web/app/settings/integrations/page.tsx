@@ -6,10 +6,11 @@ import WorkspaceSidebar from '../../../components/WorkspaceSidebar';
 import RepositoryTable from '../../../components/RepositoryTable';
 
 type Repo = {id:string;full_name:string;description:string|null;html_url:string;language:string|null;stars:number;forks:number};
+type GitHubStatus = {connected:boolean;login?:string|null;last_synced_at?:string|null;last_attempted_at?:string|null;last_sync_error?:string|null};
 type InstalledRepo = {id:number;full_name:string;html_url:string;description:string|null;language:string|null;stars:number;forks:number;default_branch:string};
 
 export default function Integrations() {
-  const [connected,setConnected]=useState(false),[login,setLogin]=useState(''),[repos,setRepos]=useState<Repo[]>([]),[lastSyncedAt,setLastSyncedAt]=useState<string|null>(null);
+  const [connected,setConnected]=useState(false),[login,setLogin]=useState(''),[repos,setRepos]=useState<Repo[]>([]),[lastSyncedAt,setLastSyncedAt]=useState<string|null>(null),[lastAttemptedAt,setLastAttemptedAt]=useState<string|null>(null),[lastSyncError,setLastSyncError]=useState<string|null>(null);
   const [loading,setLoading]=useState(true);
   const loadRequest=useRef(0);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
@@ -31,6 +32,8 @@ export default function Integrations() {
       setConnected(Boolean(status.connected));
       setLogin(status.login||'');
       setLastSyncedAt(status.last_synced_at||null);
+      setLastAttemptedAt(status.last_attempted_at||null);
+      setLastSyncError(status.last_sync_error||null);
       setRepos(repositoryList);
       return true;
     } catch(e) {
@@ -94,10 +97,11 @@ export default function Integrations() {
       <p className="muted">Connect GitHub to import public repository metadata. CODEPULSE currently requests identity and public repository metadata permissions only.</p>
       <div className="panel" style={{marginTop:28}} aria-busy={loading}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
-          <div><strong>{loading?'Checking GitHub connection…':connected?`Connected as @${login}`:'GitHub is not connected'}</strong><p className="muted">{loading?'Loading your GitHub account and imported repositories.':connected?(lastSyncedAt?`Last successful sync: ${new Date(lastSyncedAt).toLocaleString()}`:'No successful repository sync yet.'):'Authorize CODEPULSE using your GitHub account.'}</p></div>
+          <div><strong>{loading?'Checking GitHub connection…':connected?`Connected as @${login}`:'GitHub is not connected'}</strong><p className="muted">{loading?'Loading your GitHub account and imported repositories.':connected?(lastSyncedAt?`Last successful sync: ${new Date(lastSyncedAt).toLocaleString()}`:'No successful repository sync yet.'):'Authorize CODEPULSE using your GitHub account.'}{!loading&&connected&&lastAttemptedAt&&<span> · Last attempt: {new Date(lastAttemptedAt).toLocaleString()}</span>}</p></div>
           {connected?<div style={{display:'flex',gap:10}}><button className="btn" disabled={busy||loading} onClick={sync}>{busy?'Working…':'Sync repositories'}</button><button className="btn ghost" disabled={busy||loading} onClick={disconnect}>Disconnect</button></div>:<button className="btn" disabled={busy||loading} onClick={connect}>{busy?'Connecting…':'Connect GitHub'}</button>}
         </div>
         {message&&<p style={{color:'#65e0c1'}} role="status">{message}</p>}
+        {!loading&&connected&&lastSyncError&&<div className="notice" role="alert"><strong>Last synchronization failed</strong><p>{lastSyncError}</p><p className="muted">Your last successful synchronization timestamp is preserved. Retry when the GitHub API or connection is available.</p></div>}
         {error&&<div className="notice" role="alert"><p>{error}</p><button className="btn ghost" disabled={loading} onClick={()=>void load()}>Retry connection status</button></div>}
       </div>
 
