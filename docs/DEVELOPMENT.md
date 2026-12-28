@@ -94,6 +94,6 @@ Do not add GitHub installation tokens or Vercel OIDC tokens to source control, b
 The authenticated account endpoints include:
 
 - `GET /api/v1/auth/me` — returns the signed-in user's public profile fields.
-- `PATCH /api/v1/auth/me` — updates the signed-in user's full name and/or email address.
+- `PATCH /api/v1/auth/me` — updates the signed-in user's display name.
 
-The update endpoint requires a valid access token, trims the full name, normalizes email addresses to lowercase, rejects empty/invalid updates, and returns HTTP 409 when the email address is already owned by another account. It does not accept password, account ID, or activation-state changes. No database migration is required because the existing user columns support these fields. The web profile page uses this endpoint and reports save success or API validation errors.
+The update endpoint requires a valid access token, trims and validates the display name, rejects empty or unsupported fields, and returns only public profile data. It does not accept email, password, account ID, or activation-state changes. Email remains read-only until a separate verification flow is implemented; this avoids allowing an unverified address to replace the account identity. No database migration is required because the existing `full_name` column supports this update. The web profile page uses this endpoint and reports save success or API validation errors.
