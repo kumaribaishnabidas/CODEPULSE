@@ -146,12 +146,22 @@ def sync_repositories(user: User = Depends(current_user), db: Session = Depends(
             response = httpx.get(f"{API}/users/{connection.github_login}/repos", params={"type": "public", "sort": "updated", "per_page": 100, "page": page}, headers=headers(token), timeout=20)
             if response.status_code == 401:
                 raise HTTPException(401, "GitHub authorization revoked; reconnect GitHub")
+            raise_for_github_rate_limit(response)
             response.raise_for_status()
             batch = response.json()
+            if not isinstance(batch, list):
+                raise HTTPException(502, "GitHub returned an invalid repository page.")
             all_repos.extend(batch)
             if len(batch) < 100:
                 break
             page += 1
+        if page > 10 and len(batch) == 100:
+            raise HTTPException(
+                422,
+                "Repository synchronization reached its 1,000-repository safety limit. Narrow the GitHub account or use a smaller import.",
+            )
+    except HTTPException:
+        raise
     except httpx.HTTPError:
         raise HTTPException(502, "GitHub repository synchronization failed")
     for item in all_repos:
@@ -191,13 +201,17 @@ def _installation_repositories(token: str) -> list[dict]:
                     params={"per_page": 100, "page": page},
                     headers=headers(token),
                 )
+                raise_for_github_rate_limit(response)
                 if response.status_code in (401, 403, 404):
                     raise HTTPException(
                         502,
                         "GitHub App token is invalid or lacks installation repository access.",
                     )
                 response.raise_for_status()
-                batch = response.json().get("repositories", [])
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise HTTPException(502, "GitHub returned an invalid installation response.")
+                batch = payload.get("repositories", [])
                 if not isinstance(batch, list):
                     raise HTTPException(502, "GitHub returned an invalid repository list.")
                 repositories.extend(batch)
