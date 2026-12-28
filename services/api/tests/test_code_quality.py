@@ -101,3 +101,47 @@ def test_maintenance_score_returns_insufficient_data_without_analyzed_files():
     assert result["score"] is None
     assert result["band"] == "Insufficient data"
     assert result["factors"] == []
+
+def test_javascript_typescript_metrics_ignore_comments_and_strings_and_measure_bodies():
+    source = '''// function fake() { return "=>"; }
+const text = "function notReal() {}";
+function calculate(value) {
+  if (value) {
+    return value;
+  }
+  return null;
+}
+const normalize = (value) => {
+  return String(value).trim();
+};
+const identity = value => value;
+'''
+    result = analyze_source("src/metrics.ts", source)
+
+    assert result["functions"] == 3
+    assert result["long_functions"] == 0
+    assert result["max_function_lines"] == 5
+    assert result["average_function_lines"] == 3
+    assert result["average_function_complexity"] is None
+    assert result["max_function_complexity"] is None
+
+
+def test_javascript_metrics_count_multiline_arrow_and_ignore_comment_arrows():
+    source = '''const disabled = () => 0;
+/*
+const fake = () => {
+  return 1;
+};
+*/
+const active = async (
+  input: string,
+) => {
+  return input.toUpperCase();
+};
+'''
+    result = analyze_source("src/worker.ts", source)
+
+    assert result["functions"] == 2
+    assert result["max_function_lines"] == 4
+    assert result["average_function_lines"] == 2.5
+
