@@ -47,7 +47,7 @@ Apply schema changes with `alembic upgrade head` from `services/api`. Never expo
 
 ## Repository insights
 
-The insights endpoint uses GitHub's commit search, issue search, commits, pulls, and issues APIs. It does not persist activity snapshots; each request fetches current data from GitHub. Counts cover the 30-day period where indicated, weekly commit activity uses four non-overlapping seven-day GitHub commit-search buckets, and recent activity lists are capped at five items. GitHub API failures and rate limits are surfaced as API errors rather than replaced with sample values.
+The insights endpoint uses GitHub's commit search, issue search, commits, pulls, and issues APIs. Each successful refresh persists a timestamped repository snapshot containing the four headline metrics and four weekly commit buckets. The authenticated `GET /api/v1/repositories/{repository_id}/snapshots?limit=20` endpoint returns the newest snapshots for that repository, scoped to the signed-in user; `limit` is between 1 and 100. Snapshot records are deleted when their parent repository or user is deleted. Counts cover the 30-day period where indicated, weekly commit activity uses four non-overlapping seven-day GitHub commit-search buckets, and recent activity lists are capped at five items. Snapshots are only recorded after GitHub returns a complete successful insights response; failed refreshes do not create records or replace prior results. Apply migration `0003_repository_snapshots` with `alembic upgrade head` before deploying this change.
 
 
 ## Static source inspection
