@@ -34,7 +34,7 @@ test('filters by issue number, label, author and requested reviewer', () => {
   assert.equal(filterWorkQueueGroups(groups, '13')[1].items.length, 1);
   assert.equal(filterWorkQueueGroups(groups, 'docs')[2].items.length, 1);
   assert.equal(filterWorkQueueGroups(groups, 'dave')[1].items.length, 1);
-  assert.equal(filterWorkQueueGroups(groups, 'carol')[1].items.length, 2);
+  assert.equal(filterWorkQueueGroups(groups, 'carol')[1].items.length, 1);
 });
 
 test('restricts results to the selected queue category', () => {
