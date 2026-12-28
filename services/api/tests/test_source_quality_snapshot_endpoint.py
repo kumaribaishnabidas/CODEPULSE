@@ -176,7 +176,7 @@ def test_source_analysis_reports_sample_coverage_and_truncation(monkeypatch):
                         {"type": "blob", "size": 20, "path": "a.py", "sha": "a"},
                         {"type": "blob", "size": 20, "path": "b.py", "sha": "b"},
                     ]}
-                return {"content": base64.b64encode(b"def ok():\\n    return True\\n").decode("ascii")}
+                return {"content": base64.b64encode(b"def ok():\n    return True\n").decode("ascii")}
 
             monkeypatch.setattr("app.code_quality.MAX_FILES", 1)
             monkeypatch.setattr("app.code_quality._github_get", fake_github_get)
