@@ -273,7 +273,8 @@ GitHub Actions runs API tests, web unit tests/type checking/production build, an
 ## Project documentation
 
 - [Development Guide](docs/DEVELOPMENT.md) — local setup, endpoints, GitHub integration, data scope, migrations, and implementation details.
-- [UX and Security Baseline](docs/UX_AND_SECURITY_BASELINE.md) — product UX patterns and security/release checklist.
+- [UX and Security Baseline](docs/UX_AND_SECURITY_BASELINE.md) — product UX patterns and security/release principles.
+- [Design and Launch Readiness](docs/LAUNCH_READINESS.md) — 30 visual anti-pattern checks, 20 website launch checks, 20 security checks, and pull-request quality gate.
 - [API reference](http://localhost:8000/docs) — available when the API is running locally.
 - [GitHub Issues](https://github.com/kumaribaishnabidas/CODEPULSE/issues) — bug reports and feature requests.
 
