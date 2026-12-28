@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import WorkspaceSidebar from '../../../components/WorkspaceSidebar';
 import { authenticatedFetch } from '../../../lib-api';
+import { filterAndSortActivityEvents } from '../../../lib/activity-timeline.mjs';
 
 type Repository = { id: string; full_name: string };
 type ActivityEvent = {
@@ -129,21 +130,14 @@ export default function ActivityTimelinePage() {
     return () => { active = false; };
   }, [request, loadActivity]);
 
-  const filteredEvents = useMemo(() => {
-    if (!activity) return [];
-    const generatedAt = new Date(activity.generated_at).getTime();
-    const cutoff = generatedAt - Number(windowDays) * 24 * 60 * 60 * 1000;
-    return activity.events
-      .filter(event => filter === 'all' || event.type === filter)
-      .filter(event => {
-        const occurredAt = new Date(event.occurred_at).getTime();
-        return !Number.isNaN(occurredAt) && occurredAt >= cutoff;
-      })
-      .sort((a, b) => {
-        const difference = new Date(a.occurred_at).getTime() - new Date(b.occurred_at).getTime();
-        return sortOrder === 'newest' ? -difference : difference;
-      });
-  }, [activity, filter, sortOrder, windowDays]);
+  const filteredEvents = useMemo(() => activity
+    ? filterAndSortActivityEvents(activity.events, {
+      type: filter,
+      windowDays,
+      generatedAt: activity.generated_at,
+      order: sortOrder,
+    }) as ActivityEvent[]
+    : [], [activity, filter, sortOrder, windowDays]);
   const selectedEvent = filteredEvents.find(event => event.id === selectedEventId) ?? null;
 
   const onRepositoryChange = (id: string) => {
