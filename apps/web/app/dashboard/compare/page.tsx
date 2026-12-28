@@ -7,6 +7,8 @@ import { authenticatedFetch } from '../../../lib-api';
 import { serializeCsv } from '../../../lib/snapshot-csv.mjs';
 
 type Repository = { id: string; full_name: string; html_url: string; language: string | null };
+type QualitySnapshot = { id: string; captured_at: string; summary: Record<string, number | null>; maintenance_health: { score?: number | null; band?: string }; language_profiles: unknown[] };
+type SnapshotHistory = { repository_id: string; snapshots: QualitySnapshot[] };
 type Quality = {
   repository: string;
   branch: string;
@@ -34,6 +36,14 @@ const metricNames: Array<{ key: keyof Quality['summary']; label: string }> = [
   { key: 'python_parse_errors', label: 'Python parse errors' },
   { key: 'max_python_function_complexity', label: 'Maximum Python complexity' },
 ];
+
+function snapshotDelta(snapshots: QualitySnapshot[], key: string, group: 'summary' | 'maintenance_health' = 'summary') {
+  if (snapshots.length < 2) return null;
+  const latest = snapshots[0]?.[group]?.[key as never];
+  const previous = snapshots[1]?.[group]?.[key as never];
+  if (typeof latest !== 'number' || typeof previous !== 'number') return null;
+  return Number((latest - previous).toFixed(2));
+}
 
 function display(value: number | null | undefined) {
   return value === null || value === undefined ? 'Not available' : value.toLocaleString();
@@ -67,6 +77,9 @@ export default function RepositoryComparisonPage() {
   const [rightId, setRightId] = useState('');
   const [left, setLeft] = useState<Quality | null>(null);
   const [right, setRight] = useState<Quality | null>(null);
+  const [leftHistory, setLeftHistory] = useState<QualitySnapshot[]>([]);
+  const [rightHistory, setRightHistory] = useState<QualitySnapshot[]>([]);
+  const [historyWarning, setHistoryWarning] = useState('');
   const [loadingRepos, setLoadingRepos] = useState(true);
   const [comparing, setComparing] = useState(false);
   const [error, setError] = useState('');
@@ -108,10 +121,21 @@ export default function RepositoryComparisonPage() {
       ]);
       setLeft(a);
       setRight(b);
+      const histories = await Promise.allSettled([
+        request('/repositories/' + encodeURIComponent(leftId) + '/code-quality/snapshots?limit=2'),
+        request('/repositories/' + encodeURIComponent(rightId) + '/code-quality/snapshots?limit=2'),
+      ]);
+      const leftResult = histories[0].status === 'fulfilled' ? (histories[0].value as SnapshotHistory).snapshots : [];
+      const rightResult = histories[1].status === 'fulfilled' ? (histories[1].value as SnapshotHistory).snapshots : [];
+      setLeftHistory(leftResult);
+      setRightHistory(rightResult);
+      setHistoryWarning(histories.some(item => item.status === 'rejected') ? 'Current comparison succeeded, but historical snapshots could not be loaded for one or both repositories.' : '');
       setHasCompared(true);
     } catch (cause) {
       setLeft(null);
       setRight(null);
+      setLeftHistory([]);
+      setRightHistory([]);
       setError(cause instanceof Error ? cause.message : 'Repository comparison failed.');
     } finally {
       setComparing(false);
@@ -190,6 +214,42 @@ export default function RepositoryComparisonPage() {
                 </tr>)}</tbody>
               </table>
             </div>
+          </section>
+
+          <section style={{ ...panel, marginTop: 20 }}>
+            <h2 style={{ marginTop: 0 }}>Historical change</h2>
+            <p style={muted}>Change between the two most recent saved source-analysis snapshots for each repository. The comparison run above creates a fresh snapshot.</p>
+            {historyWarning && <p className="notice" role="status">{historyWarning}</p>}
+            <div className="compare-table-wrap">
+              <table className="compare-table">
+                <thead><tr><th>Indicator</th><th>{left.repository}</th><th>{right.repository}</th></tr></thead>
+                <tbody>
+                  {[
+                    { label: 'Maintenance signal index', key: 'score', group: 'maintenance_health' as const },
+                    { label: 'Lines of code', key: 'total_lines', group: 'summary' as const },
+                    { label: 'Functions detected', key: 'functions', group: 'summary' as const },
+                    { label: 'Long functions', key: 'long_functions', group: 'summary' as const },
+                    { label: 'TODO / FIXME markers', key: 'todo_markers', group: 'summary' as const },
+                    { label: 'Maximum Python complexity', key: 'max_python_function_complexity', group: 'summary' as const },
+                  ].map(metric => {
+                    const a = snapshotDelta(leftHistory, metric.key, metric.group);
+                    const b = snapshotDelta(rightHistory, metric.key, metric.group);
+                    return <tr key={metric.key}>
+                      <th scope="row">{metric.label}</th>
+                      <td>{leftHistory.length < 2 ? 'Need 2 snapshots' : a === null ? 'Not available' : (a > 0 ? '+' : '') + a.toLocaleString()}</td>
+                      <td>{rightHistory.length < 2 ? 'Need 2 snapshots' : b === null ? 'Not available' : (b > 0 ? '+' : '') + b.toLocaleString()}</td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="compare-headings" style={{ marginTop: 14 }}>
+              {[{ name: left.repository, history: leftHistory }, { name: right.repository, history: rightHistory }].map(item => <p key={item.name} style={muted}>
+                **{item.name}** · {item.history.length} recent snapshots
+                {item.history.length > 0 ? ' · Latest: ' + new Date(item.history[0].captured_at).toLocaleString() : ''}
+              </p>)}
+            </div>
+            <p style={muted}>Positive and negative changes are descriptive deltas, not automatic good/bad judgments. For example, more lines or TODO markers do not necessarily indicate lower quality.</p>
           </section>
 
           <section style={{ ...panel, marginTop: 20 }}>
