@@ -88,3 +88,12 @@ Before using this feature:
 The GitHub App installation integration is distinct from personal GitHub OAuth: the former acts as CODEPULSE (`subject: app`) and imports only public repositories available to the installation into the current user's workspace, while the latter imports public repositories belonging to an individual signed-in GitHub account. Both paths are metadata/activity read-only; CODEPULSE does not write to GitHub repositories. Public App-imported repositories can use GitHub's anonymous read-only REST endpoints for insights, source inspection, contribution analytics, and work queues when the user has not connected personal OAuth. Anonymous GitHub API rate limits are lower; linking a personal GitHub account provides authenticated API access. Private repositories still require a user-linked OAuth connection and are not importable through the current App-import flow.
 
 Do not add GitHub installation tokens or Vercel OIDC tokens to source control, browser storage, API responses, or application logs.
+
+## Account profile management
+
+The authenticated account endpoints include:
+
+- `GET /api/v1/auth/me` — returns the signed-in user's public profile fields.
+- `PATCH /api/v1/auth/me` — updates the signed-in user's full name and/or email address.
+
+The update endpoint requires a valid access token, trims the full name, normalizes email addresses to lowercase, rejects empty/invalid updates, and returns HTTP 409 when the email address is already owned by another account. It does not accept password, account ID, or activation-state changes. No database migration is required because the existing user columns support these fields. The web profile page uses this endpoint and reports save success or API validation errors.
