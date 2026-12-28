@@ -58,3 +58,10 @@ The code-quality endpoint reads GitHub's recursive repository tree and selected 
 ## Mobile dashboard
 
 The Expo dashboard uses the signed-in user's stored access token to retrieve the current user, imported repositories, live repository activity, and bounded source-quality indicators. GitHub OAuth connection and repository synchronization are currently managed through the web integration settings; the mobile app does not request or store GitHub OAuth credentials. Configure `EXPO_PUBLIC_API_URL` to the API base URL ending in `/api/v1` (use the development machine's LAN address on a physical device). Run `npm install && npm run typecheck` from `apps/mobile`.
+
+
+## Contribution and collaboration analytics
+
+The authenticated endpoint `GET /api/v1/repositories/{repository_id}/contributions` aggregates GitHub REST API events over a 90-day window. It reports contributor commit counts, authored and merged pull requests, review counts, weekly commit totals, average first-review latency, and average merge duration.
+
+The endpoint is deliberately bounded: up to 100 commits, 50 recently updated pull requests, and review details for at most 15 pull requests. The response includes sampling flags and methodology notes. These are observable event counts and workflow timings, not measures of individual productivity, effort, skill, or code quality. GitHub OAuth remains read-only for repository metadata and activity.
