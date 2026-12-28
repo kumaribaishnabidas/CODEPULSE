@@ -33,7 +33,8 @@ These are warning signs to review, not universal bans. A gradient, icon, radius,
 - [ ] Dot grids used as generic background decoration.
 - [ ] Sparkle icons used without a real AI or automation action behind them.
 - [ ] Animated arrows that distract or imply unsupported interactions.
-- [ ] Missing terms of service or privacy information.
+- [ ] Missing or incomplete Terms of Service.
+- [ ] Missing or incomplete Privacy Policy.
 - [ ] Hover animations applied to every element, including controls that should remain stable.
 - [ ] Neon colors that fail contrast or compete with data.
 - [ ] Generic pastel palettes with insufficient semantic contrast.
