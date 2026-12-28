@@ -100,7 +100,7 @@ Use this list for each security-sensitive change and before production release. 
 | 8 | Protect against XSS | React renders normal values as text and does not require raw HTML for current repository content. Never introduce unsafe HTML rendering; test untrusted Markdown/URLs if added. |
 | 9 | Protect against SQL injection | SQLAlchemy ORM/parameterized query patterns are used. Avoid string-built SQL and review any raw SQL changes. |
 | 10 | Check database rules | SQLAlchemy models and Alembic migrations define persistence. Review foreign keys, ownership constraints, indexes, least-privilege credentials, backups, and migration rollback. |
-| 11 | Add rate limiting | Login, registration, refresh-token rotation, GitHub OAuth connect/callback, repository sync, and GitHub App imports have process-local limits. **Partial:** multi-worker/replica deployments need a shared atomic limiter and trusted proxy configuration; rate-limit expensive analysis endpoints too. |
+| 11 | Add rate limiting | Login, registration, refresh-token rotation, GitHub OAuth connect/callback, repository sync, and GitHub App imports have sliding-window limits. Redis-backed atomic shared enforcement is available when `REDIS_URL` is configured; without it, the bounded in-memory fallback remains process-local. Configure trusted proxy handling and rate-limit expensive analysis endpoints too. |
 | 12 | Set spend caps | No billing or metered AI provider is currently part of the declared stack. If a paid provider or usage-based integration is added, configure provider budgets, alerts, quotas, and per-user limits before enabling it. |
 | 13 | Secure file uploads | No user file-upload workflow is currently documented. If introduced, validate type/content, enforce size limits, store outside executable paths, scan where appropriate, and authorize every download. |
 | 14 | CSRF protection | Browser API requests use bearer tokens in sessionStorage rather than ambient auth cookies, and OAuth uses state validation. Reassess CSRF/origin protections if cookie-based authentication or cross-site mutations are introduced. |
@@ -131,7 +131,7 @@ Use this list for each security-sensitive change and before production release. 
 - Source-quality metrics are heuristic and are not a security audit, full parser, or individual performance score.
 - The GitHub App import and current personal OAuth flows support public repository metadata and activity. Private repository access is not available in the current implementation.
 - Browser access and refresh tokens currently use sessionStorage. Do not describe this as HttpOnly cookie storage.
-- Login and registration limits currently run in each API process. Do not describe them as distributed or globally enforced.
+- Login and registration limits are shared across API workers only when `REDIS_URL` is configured. Without Redis they remain process-local; verify the deployment setting before describing them as distributed.
 - No analytics or advertising integration is currently configured in the web package. Do not claim analytics tracking or cookie consent is implemented.
 - The privacy and terms routes are drafts with explicit operator placeholders. They are not launch-complete legal documents.
 
