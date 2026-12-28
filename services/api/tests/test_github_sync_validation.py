@@ -51,3 +51,20 @@ def test_sync_payload_rejects_malformed_records(payload):
 
 def test_sync_payload_accepts_empty_repository_list():
     assert validate_sync_repository_payload([]) == []
+
+
+
+def test_repository_sync_post_route_targets_sync_handler():
+    from fastapi.routing import APIRoute
+
+    from app.github_integration import router, sync_repositories
+
+    route = next(
+        route
+        for route in router.routes
+        if isinstance(route, APIRoute)
+        and route.path == "/api/v1/integrations/github/repositories/sync"
+        and "POST" in route.methods
+    )
+
+    assert route.endpoint is sync_repositories
