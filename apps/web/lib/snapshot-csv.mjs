@@ -1,4 +1,4 @@
-const FORMULA_PREFIX = /^[=+@\t\r]/;
+const FORMULA_PREFIX = /^[=+\-@\t\r]/;
 
 function escapeCell(value) {
   if (value === null || value === undefined) return '';
