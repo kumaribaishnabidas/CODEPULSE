@@ -110,3 +110,21 @@ def test_logout_all_requires_authentication(client):
     response = client.post("/api/v1/auth/logout-all")
 
     assert response.status_code == 401
+
+
+
+def test_refresh_endpoint_is_rate_limited_after_thirty_attempts(client):
+    tokens = register(client)
+    for _ in range(30):
+        response = client.post(
+            "/api/v1/auth/refresh",
+            json={"refresh_token": tokens["refresh_token"]},
+        )
+        assert response.status_code in (200, 401)
+
+    limited = client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": tokens["refresh_token"]},
+    )
+    assert limited.status_code == 429
+    assert int(limited.headers["Retry-After"]) > 0
