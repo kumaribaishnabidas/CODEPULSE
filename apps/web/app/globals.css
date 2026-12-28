@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--bg:#080d18;--surface:#101a2a;--surface-2:#0c1524;--line:#24334b;--text:#edf2ff;--muted:#9ba9bf;--mint:#65e0c1;--blue:#82aaff;--violet:#b19cff;--amber:#ffc27a}
+:root{color-scheme:dark;--bg:#080d18;--surface:#101a2a;--surface-2:#0c1524;--line:#24334b;--text:#edf2ff;--muted:#9ba9bf;--mint:#8fb7aa;--blue:#8ea7bd;--violet:#9ca8b5;--amber:#b7a37f}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:28px}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
@@ -82,7 +82,7 @@ button,select{color:inherit}
 .feature-wide{grid-column:span 1}
 .feature-index{font-size:9px;letter-spacing:1.4px;color:#8192aa;font-weight:700}
 .feature-symbol{font:400 42px system-ui;color:var(--mint);margin:26px 0 14px}
-.blue-symbol{color:var(--blue)}.violet-symbol{color:var(--violet)}.amber-symbol{color:var(--amber)}
+.blue-symbol,.violet-symbol,.amber-symbol{color:var(--mint)}
 .feature-card h3{font:600 20px system-ui;margin:0 0 9px}
 .feature-card p{font-size:13px;color:var(--muted);line-height:1.7;max-width:300px;margin:0}
 .feature-link{position:absolute;bottom:22px;left:24px;color:#8ea0b8;font-size:8px;letter-spacing:1.3px;font-weight:700}.feature-link b{color:var(--mint);margin-left:7px}
