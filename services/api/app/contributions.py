@@ -15,6 +15,7 @@ from .auth import current_user
 from .database import get_db
 from .github_integration import API, repository_access_token, headers
 from .models import GitHubConnection, Repository, User
+from .rate_limit import rate_limit_auth_endpoint
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["contribution analytics"])
 WINDOW_DAYS = 90
@@ -127,7 +128,7 @@ def aggregate_contributions(commits, pull_requests, reviews_by_pr, since):
     }
 
 
-@router.get("/{repository_id}/contributions")
+@router.get("/{repository_id}/contributions", dependencies=[Depends(rate_limit_auth_endpoint("repository_contributions", 10, 300))])
 def repository_contributions(
     repository_id: str,
     user: User = Depends(current_user),
