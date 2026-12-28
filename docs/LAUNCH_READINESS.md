@@ -6,7 +6,7 @@ Use it during UI reviews, pull requests, and before each public release. Record 
 
 ## 1. Visual quality: avoid the template look
 
-These are warning signs to review, not universal bans. A gradient, icon, radius, animation, or card can be correct when it has a clear product purpose. The goal is a coherent interface with real product evidence, readable hierarchy, and restrained visual language.
+These are warning signs to review, not universal bans. A gradient, icon, radius, animation, or card can be correct when it has a clear product purpose. The goal is a coherent interface with real product evidence, readable hierarchy, and restrained visual language. Visual polish never takes priority over responsive behavior, accessibility, or truthful product states.
 
 - [ ] Harsh gradients used as decoration instead of hierarchy or data encoding.
 - [ ] Default icon-library usage without a consistent icon system or clear meaning.
@@ -38,7 +38,6 @@ These are warning signs to review, not universal bans. A gradient, icon, radius,
 - [ ] Hover animations applied to every element, including controls that should remain stable.
 - [ ] Neon colors that fail contrast or compete with data.
 - [ ] Generic pastel palettes with insufficient semantic contrast.
-- [ ] Visual polish prioritized over responsive behavior, accessibility, and truthful product states.
 
 ### CODEPULSE visual direction
 
