@@ -104,10 +104,119 @@ def _python_metrics(source: str) -> dict:
         "functions": len(functions),
         "long_functions": sum(1 for _, length in functions if length > LONG_FUNCTION_LINES),
         "max_function_lines": max((length for _, length in functions), default=0),
+        "average_function_lines": round(sum(length for _, length in functions) / len(functions), 2) if functions else 0,
         "average_function_complexity": round(sum(complexities) / len(complexities), 2) if complexities else 0,
         "max_function_complexity": max(complexities, default=0),
         "parse_error": None,
     }
+
+
+def _javascript_code_mask(source: str) -> str:
+    """Blank comments and quoted literals while preserving offsets and newlines."""
+    output = list(source)
+    index = 0
+    state = "code"
+    while index < len(source):
+        char = source[index]
+        next_char = source[index + 1] if index + 1 < len(source) else ""
+        if state == "code":
+            if char == "/" and next_char == "/":
+                output[index] = output[index + 1] = " "
+                index += 2
+                state = "line_comment"
+                continue
+            if char == "/" and next_char == "*":
+                output[index] = output[index + 1] = " "
+                index += 2
+                state = "block_comment"
+                continue
+            if char in ("'", '"', "`"):
+                quote_char = char
+                output[index] = " "
+                index += 1
+                state = {"'": "single", '"': "double", "`": "template"}[quote_char]
+                continue
+        elif state == "line_comment":
+            if char == "\n":
+                state = "code"
+            else:
+                output[index] = " "
+        elif state == "block_comment":
+            if char == "*" and next_char == "/":
+                output[index] = output[index + 1] = " "
+                index += 2
+                state = "code"
+                continue
+            if char != "\n":
+                output[index] = " "
+        else:
+            quote_char = {"single": "'", "double": '"', "template": "`"}[state]
+            if char == "\\":
+                if char != "\n":
+                    output[index] = " "
+                if index + 1 < len(source) and source[index + 1] != "\n":
+                    output[index + 1] = " "
+                index += 2
+                continue
+            if char == quote_char:
+                output[index] = " "
+                state = "code"
+            elif char != "\n":
+                output[index] = " "
+        index += 1
+    return "".join(output)
+
+
+def _javascript_function_lengths(source: str) -> list[int]:
+    """Estimate block-bodied declarations/arrows and concise arrow lengths.
+
+    This lightweight scanner ignores comments and quoted strings, balances
+    braces for block bodies, and intentionally does not claim full JS/TS parsing.
+    """
+    code = _javascript_code_mask(source)
+    lengths = []
+    occupied_arrows = set()
+
+    def body_length(open_brace: int) -> int | None:
+        depth = 0
+        for position in range(open_brace, len(code)):
+            if code[position] == "{":
+                depth += 1
+            elif code[position] == "}":
+                depth -= 1
+                if depth == 0:
+                    first_line = source.count("\n", 0, open_brace) + 1
+                    last_line = source.count("\n", 0, position) + 1
+                    return last_line - first_line + 1
+        return None
+
+    block_patterns = (
+        r"\bfunction\b[^{};]*\{",
+        r"(?:\([^{};]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{",
+    )
+    for pattern in block_patterns:
+        for match in re.finditer(pattern, code, re.DOTALL):
+            open_brace = match.end() - 1
+            length = body_length(open_brace)
+            if length is not None:
+                lengths.append(length)
+                if "=>" in match.group(0):
+                    occupied_arrows.add(match.start() + match.group(0).rfind("=>"))
+
+    # Concise arrow expressions have no body brace. Bound their estimate to the
+    # expression's physical line; multiline expressions remain an approximation.
+    for match in re.finditer(r"=>", code):
+        if match.start() in occupied_arrows:
+            continue
+        line_start = code.rfind("\n", 0, match.start()) + 1
+        line_end = code.find("\n", match.end())
+        if line_end < 0:
+            line_end = len(code)
+        expression = code[match.end():line_end].strip()
+        if not expression:
+            continue
+        lengths.append(1)
+    return lengths
 
 
 def analyze_source(path: str, source: str) -> dict:
@@ -131,21 +240,11 @@ def analyze_source(path: str, source: str) -> dict:
         except SyntaxError as exc:
             result["parse_error"] = f"Python syntax error at line {exc.lineno or '?'}"
     else:
-        # A deliberately conservative function-length indicator for JS/TS.
-        # It only counts common declaration/arrow-function starts; it is not
-        # presented as a full parser or cyclomatic-complexity calculation.
-        starts = []
-        for index, line in enumerate(lines):
-            if re.search(r"\bfunction\b|=>", line):
-                starts.append(index)
-        result["functions"] = len(starts)
-        if starts:
-            lengths = [
-                (starts[i + 1] if i + 1 < len(starts) else len(lines)) - start
-                for i, start in enumerate(starts)
-            ]
-            result["long_functions"] = sum(length > LONG_FUNCTION_LINES for length in lengths)
-            result["max_function_lines"] = max(lengths)
+        lengths = _javascript_function_lengths(source)
+        result["functions"] = len(lengths)
+        result["long_functions"] = sum(length > LONG_FUNCTION_LINES for length in lengths)
+        result["max_function_lines"] = max(lengths, default=0)
+        result["average_function_lines"] = round(sum(lengths) / len(lengths), 2) if lengths else 0
     return result
 
 
