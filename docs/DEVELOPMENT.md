@@ -53,3 +53,8 @@ The insights endpoint uses GitHub's commit search, issue search, commits, pulls,
 ## Static source inspection
 
 The code-quality endpoint reads GitHub's recursive repository tree and selected Git blobs without executing repository code. It inspects up to 80 source files (Python, JavaScript, JSX, TypeScript, TSX), each no larger than 256 KB, and excludes common dependency/build directories. It reports source lines, long files, TODO/FIXME/XXX markers, approximate long-function indicators, Python syntax parse errors, and AST-based Python decision-point complexity. JavaScript/TypeScript function-length detection is intentionally heuristic. This is not a full linter, security audit, or definitive maintainability score. GitHub API limits and inaccessible files are surfaced as errors; no sample metrics are substituted.
+
+
+## Mobile dashboard
+
+The Expo dashboard uses the signed-in user's stored access token to retrieve the current user, imported repositories, live repository activity, and bounded source-quality indicators. GitHub OAuth connection and repository synchronization are currently managed through the web integration settings; the mobile app does not request or store GitHub OAuth credentials. Configure `EXPO_PUBLIC_API_URL` to the API base URL ending in `/api/v1` (use the development machine's LAN address on a physical device). Run `npm install && npm run typecheck` from `apps/mobile`.
