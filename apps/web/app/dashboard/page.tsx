@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
+import WorkQueuePanel from '../../components/WorkQueuePanel';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
@@ -98,6 +99,7 @@ export default function Dashboard() {
           </>}
         </section>
         <ContributionPanel repositoryId={selected} />
+        <WorkQueuePanel repositoryId={selected} />
         <p style={{...small,marginTop:18}}>Repository activity is fetched live from GitHub. CODEPULSE does not infer individual developer productivity from commit counts.</p>
       </>}
     </>}
