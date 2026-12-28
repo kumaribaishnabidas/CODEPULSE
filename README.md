@@ -10,15 +10,17 @@ CODEPULSE connects to GitHub with read-only permissions, imports repository meta
 - Argon2 password hashing and JWT access/refresh tokens.
 - SQLAlchemy 2 models and Alembic migrations.
 - GitHub OAuth foundation for public repository metadata, with encrypted token storage.
+- Live commit, pull-request, and issue activity from GitHub.
+- Bounded static source inspection with Python AST complexity and transparent file-level indicators.
 - Next.js web application with landing, authentication, dashboard, and integration settings pages.
-- Expo / React Native mobile application shell.
+- Expo / React Native mobile client with live repository activity and source-quality indicators.
 - PostgreSQL via Docker Compose and API security tests.
 
 ## Technology
 
 | Layer | Technology |
 |---|---|
-| Web | Next.js 14, React 18, TypeScript |
+| Web | Next.js 15.5.31, React 18, TypeScript |
 | Mobile | Expo, React Native, TypeScript |
 | API | Python, FastAPI, Pydantic v2 |
 | Persistence | PostgreSQL, SQLAlchemy 2, Alembic |
