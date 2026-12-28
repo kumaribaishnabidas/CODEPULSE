@@ -250,6 +250,30 @@ def analyze_source(path: str, source: str) -> dict:
 
 
 
+
+def _language_profiles(file_reports: list[dict]) -> list[dict]:
+    """Aggregate measured source indicators by language for repository-level context."""
+    grouped = {}
+    for report in file_reports:
+        language = report.get("language", "unknown")
+        profile = grouped.setdefault(language, {
+            "language": language,
+            "files": 0,
+            "total_lines": 0,
+            "functions": 0,
+            "long_functions": 0,
+            "long_files": 0,
+            "todo_markers": 0,
+        })
+        profile["files"] += 1
+        profile["total_lines"] += report.get("lines", 0)
+        profile["functions"] += report.get("functions", 0)
+        profile["long_functions"] += report.get("long_functions", 0)
+        profile["long_files"] += int(bool(report.get("long_file")))
+        profile["todo_markers"] += report.get("todo_markers", 0)
+    return sorted(grouped.values(), key=lambda item: (-item["total_lines"], item["language"]))
+
+
 def calculate_maintenance_score(summary: dict, files_analyzed: int, file_reports: list[dict] | None = None) -> dict:
     """Return an explainable heuristic index from measured source indicators.
 
@@ -482,6 +506,7 @@ def repository_code_quality(
             "max_python_function_complexity": max((r["max_function_complexity"] or 0 for r in parsed_python), default=0),
         },
         "languages": dict(languages),
+        "language_profiles": _language_profiles(reports),
         "files": reports,
         "maintenance_health": calculate_maintenance_score(
             {
