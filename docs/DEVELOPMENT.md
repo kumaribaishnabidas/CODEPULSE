@@ -120,3 +120,7 @@ alembic upgrade head
 ```
 
 Migration `0004_source_quality_snapshots` creates the user- and repository-scoped history table and its lookup indexes. Existing repository activity snapshots are unchanged.
+
+## Contribution analytics export
+
+The web dashboard provides a CSV export for the currently loaded contribution analytics response. The export contains collaboration summary metrics, weekly commit buckets, contributor-level commit / pull-request / review counts, and the API sampling-scope indicators. It exports only the returned sample; it does not imply complete repository history when GitHub API sample limits apply. CSV cells are serialized through the shared spreadsheet-formula-safe serializer, including protection for formula-like text with leading whitespace. The export is generated in the browser and does not upload analytics data to another service.
