@@ -45,20 +45,59 @@ def _python_metrics(source: str) -> dict:
 
         visit_AsyncFunctionDef = visit_FunctionDef
 
+    class ComplexityVisitor(ast.NodeVisitor):
+        def __init__(self, root):
+            self.root = root
+            self.value = 1
+
+        def visit_FunctionDef(self, node):
+            if node is self.root:
+                self.generic_visit(node)
+
+        visit_AsyncFunctionDef = visit_FunctionDef
+
+        def visit_Lambda(self, node):
+            return
+
+        def visit_If(self, node):
+            self.value += 1
+            self.generic_visit(node)
+
+        def visit_For(self, node):
+            self.value += 1
+            self.generic_visit(node)
+
+        visit_AsyncFor = visit_For
+
+        def visit_While(self, node):
+            self.value += 1
+            self.generic_visit(node)
+
+        def visit_ExceptHandler(self, node):
+            self.value += 1
+            self.generic_visit(node)
+
+        def visit_IfExp(self, node):
+            self.value += 1
+            self.generic_visit(node)
+
+        def visit_BoolOp(self, node):
+            self.value += max(0, len(node.values) - 1)
+            self.generic_visit(node)
+
+        def visit_comprehension(self, node):
+            self.value += 1
+            self.generic_visit(node)
+
+        def visit_Match(self, node):
+            self.value += len(node.cases)
+            self.generic_visit(node)
+
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            complexity = 1
-            for child in ast.walk(node):
-                if isinstance(child, (ast.If, ast.For, ast.AsyncFor, ast.While,
-                                      ast.ExceptHandler, ast.IfExp)):
-                    complexity += 1
-                elif isinstance(child, ast.BoolOp):
-                    complexity += max(0, len(child.values) - 1)
-                elif isinstance(child, ast.comprehension):
-                    complexity += 1
-                elif isinstance(child, ast.Match):
-                    complexity += len(child.cases)
-            complexities.append(complexity)
+            visitor = ComplexityVisitor(node)
+            visitor.visit(node)
+            complexities.append(visitor.value)
 
     Visitor().visit(tree)
     return {
