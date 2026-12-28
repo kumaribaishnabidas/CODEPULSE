@@ -68,7 +68,7 @@ Status reflects the source repository at the time this document was written. A s
 | 9 | Analytics | No analytics provider is configured in the inspected web package. Add only after selecting a privacy-respecting provider, defining events/retention, and reviewing consent requirements. |
 | 10 | Meta titles | Root metadata and route-specific titles are configured. Verify rendered titles on each public route. |
 | 11 | Meta descriptions | Root, home, privacy, and terms descriptions are configured. Add unique descriptions for any new indexable public page. |
-| 12 | Social sharing | Open Graph and Twitter summary metadata are configured. A branded share image is still a release enhancement; do not imply an image exists until added and verified. |
+| 12 | Social sharing | Open Graph and Twitter large-image metadata are configured, and `app/opengraph-image.tsx` generates a branded preview without fabricated product metrics. Verify the generated image on the deployed host and in social preview debuggers. |
 | 13 | Favicon | `app/icon.svg` supplies a branded icon. Verify browser tabs, pinned shortcuts, and deployed response. |
 | 14 | Canonical URLs | Home, privacy, and terms declare canonical paths. Configure `NEXT_PUBLIC_SITE_URL` to the one production origin and check redirects/host aliases. |
 | 15 | Cookie consent | Current browser auth uses sessionStorage and no analytics cookie provider is configured. A cookie banner is not a substitute for consent logic; add consent controls if non-essential cookies or tracking are introduced. |
