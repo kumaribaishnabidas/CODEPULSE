@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { authenticatedFetch } from '../lib-api';
 import { countUniqueWorkItems, filterWorkQueueGroups, summarizeUniqueWorkItems } from '../lib/work-queue-filter.mjs';
 import { serializeCsv } from '../lib/snapshot-csv.mjs';
+import { buildWorkQueueCsvRows } from '../lib/work-queue-csv.mjs';
 
 type QueueItem = {
   number: number;
@@ -41,20 +42,7 @@ const selectStyle: React.CSSProperties = {
 };
 
 function downloadWorkQueueCsv(groups: QueueGroup[]) {
-  const rows: unknown[][] = [
-    ['Queue', 'Issue / PR number', 'Title', 'Author', 'Assignees', 'Labels', 'Days since update', 'Requested reviewers', 'GitHub URL'],
-    ...groups.flatMap(group => group.items.map(item => [
-      group.title,
-      item.number,
-      item.title,
-      item.author,
-      item.assignees.join('; '),
-      item.labels.join('; '),
-      item.days_since_update,
-      item.requested_reviewers?.join('; ') ?? '',
-      item.url,
-    ])),
-  ];
+  const rows = buildWorkQueueCsvRows(groups);
   const blob = new Blob([serializeCsv(rows)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
