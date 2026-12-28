@@ -91,7 +91,7 @@ def build_activity_timeline(commits, issues, snapshots):
             "source": "CODEPULSE",
             "details": {
                 "maintenance_signal_index": (snapshot.maintenance_health or {}).get("score"),
-                "files_analyzed": (snapshot.summary or {}).get("files_analyzed"),
+                "files_analyzed": sum(profile.get("files", 0) for profile in (snapshot.language_profiles or []) if isinstance(profile, dict)),
                 "total_lines": (snapshot.summary or {}).get("total_lines"),
             },
         })
@@ -157,7 +157,7 @@ def repository_activity(
         .order_by(SourceQualitySnapshot.captured_at.desc())
         .limit(MAX_SNAPSHOTS)
     ).all()
-    events = build_activity_timeline(commits, issues, snapshots)
+    events = [\n        event for event in build_activity_timeline(commits, issues, snapshots)\n        if (_parse_date(event["occurred_at"]) or since_dt) >= since_dt\n    ]
     return {
         "repository": repository.full_name,
         "generated_at": datetime.now(timezone.utc).isoformat(),
