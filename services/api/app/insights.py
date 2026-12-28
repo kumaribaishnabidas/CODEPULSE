@@ -3,14 +3,14 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .auth import current_user
 from .database import get_db
 from .github_integration import API, repository_access_token, headers
-from .models import GitHubConnection, Repository, User
+from .models import GitHubConnection, Repository, RepositorySnapshot, User
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["repository intelligence"])
 
@@ -94,10 +94,7 @@ def repository_insights(
             open_issue_count = _search_count(
                 client, token, f"repo:{repository.full_name} is:issue is:open"
             )
-            recent_commits = _get(
-                client, f"{base}/commits", token,
-                {"per_page": 5},
-            )
+            recent_commits = _get(client, f"{base}/commits", token, {"per_page": 5})
             recent_pulls = _get(
                 client, f"{base}/pulls", token,
                 {"state": "all", "sort": "updated", "direction": "desc", "per_page": 5},
@@ -152,6 +149,22 @@ def repository_insights(
         if "pull_request" not in item
     ][:5]
 
+    metrics = {
+        "commits_last_30_days": commit_search,
+        "open_pull_requests": open_pr_count,
+        "merged_pull_requests_last_30_days": merged_pr_count,
+        "open_issues": open_issue_count,
+    }
+    captured_at = datetime.now(timezone.utc)
+    db.add(RepositorySnapshot(
+        repository_id=repository.id,
+        user_id=user.id,
+        captured_at=captured_at,
+        metrics=metrics,
+        weekly_commit_activity=weekly_commit_activity,
+    ))
+    db.commit()
+
     return {
         "repository": {
             "id": repository.id,
@@ -163,16 +176,50 @@ def repository_insights(
             "forks": repository.forks,
         },
         "period": {"days": 30, "since": since},
-        "metrics": {
-            "commits_last_30_days": commit_search,
-            "open_pull_requests": open_pr_count,
-            "merged_pull_requests_last_30_days": merged_pr_count,
-            "open_issues": open_issue_count,
-        },
+        "metrics": metrics,
         "weekly_commit_activity": weekly_commit_activity,
         "recent_commits": commits,
         "recent_pull_requests": pulls,
         "recent_issues": issues,
         "source": "GitHub REST API",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": captured_at.isoformat(),
+    }
+
+
+@router.get("/{repository_id}/snapshots")
+def repository_snapshots(
+    repository_id: str,
+    limit: int = Query(default=20, ge=1, le=100),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    repository = db.scalar(
+        select(Repository).where(
+            Repository.id == repository_id,
+            Repository.user_id == user.id,
+        )
+    )
+    if not repository:
+        raise HTTPException(404, "Repository not found in this workspace")
+
+    snapshots = db.scalars(
+        select(RepositorySnapshot)
+        .where(
+            RepositorySnapshot.repository_id == repository.id,
+            RepositorySnapshot.user_id == user.id,
+        )
+        .order_by(RepositorySnapshot.captured_at.desc())
+        .limit(limit)
+    ).all()
+    return {
+        "repository_id": repository.id,
+        "snapshots": [
+            {
+                "id": snapshot.id,
+                "captured_at": snapshot.captured_at.isoformat(),
+                "metrics": snapshot.metrics,
+                "weekly_commit_activity": snapshot.weekly_commit_activity,
+            }
+            for snapshot in snapshots
+        ],
     }
