@@ -53,7 +53,9 @@ Create a GitHub OAuth App and configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRE
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-The current integration requests basic user identity and public repository metadata only. It does not request private repository or write permissions.
+The personal OAuth integration requests basic user identity and public repository metadata only. It does not request private repository or write permissions.
+
+A separate GitHub App integration uses Vercel Connect with the `github/killer` connector. The server requests an app-scoped, short-lived installation token and lists up to 100 public repositories available to that installation. The token never reaches the browser. The CODEPULSE user session is validated before the app-installation metadata is returned.
 
 ## Project structure
 
