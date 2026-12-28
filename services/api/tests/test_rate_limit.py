@@ -68,3 +68,11 @@ def test_login_endpoint_returns_429_after_ten_attempts():
         app.dependency_overrides.clear()
         Base.metadata.drop_all(bind=engine)
         engine.dispose()
+
+def test_rate_limiter_state_has_a_hard_memory_bound():
+    limiter = InMemoryRateLimiter()
+
+    for index in range(10_050):
+        limiter.check(f"login:client-{index}", 10, 900)
+
+    assert len(limiter._events) == 10_000
