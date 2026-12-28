@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { filterByFields } from '../../lib/activity-filter.mjs';
 import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
 import WorkQueuePanel from '../../components/WorkQueuePanel';
@@ -28,6 +29,9 @@ export default function Dashboard() {
   const insightsRequest=useRef(0);
   const activeInsightsRepo=useRef('');
   const [activityQuery,setActivityQuery]=useState('');
+  const filteredCommits = useMemo(() => filterByFields(insights?.recent_commits || [], activityQuery, item => [item.message, item.author, item.sha]), [insights, activityQuery]);
+  const filteredPullRequests = useMemo(() => filterByFields(insights?.recent_pull_requests || [], activityQuery, item => [item.title, item.author, String(item.number), item.state]), [insights, activityQuery]);
+  const filteredIssues = useMemo(() => filterByFields(insights?.recent_issues || [], activityQuery, item => [item.title, item.author, String(item.number)]), [insights, activityQuery]);
   const api=useCallback(async(path:string)=>{
     const response=await authenticatedFetch(path);
     const data=await response.json();
@@ -108,9 +112,9 @@ export default function Dashboard() {
             </label>
           </div>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:16,marginTop:12}}>
-            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Recent commits</h3>{insights.recent_commits.filter(c=>[c.message,c.author,c.sha].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).length?insights.recent_commits.filter(c=>[c.message,c.author,c.sha].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).map(c=><div key={c.sha} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={c.url} target="_blank" rel="noreferrer"><strong>{c.message||'Commit'}</strong></a><div style={small}>{c.sha} · {c.author} · {c.date?date(c.date):'Date unavailable'}</div></div>):<p style={small}>{activityQuery?'No commits match this filter.':'No commits returned by GitHub.'}</p>}</article>
-            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Pull requests</h3>{insights.recent_pull_requests.filter(p=>[p.title,p.author,String(p.number),p.state].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).length?insights.recent_pull_requests.filter(p=>[p.title,p.author,String(p.number),p.state].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).map(p=><div key={p.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={p.url} target="_blank" rel="noreferrer"><strong>#{p.number} {p.title}</strong></a><div style={small}>{p.state} · {p.author||'Unknown'} · {date(p.updated_at)}</div></div>):<p style={small}>{activityQuery?'No pull requests match this filter.':'No pull requests returned by GitHub.'}</p>}</article>
-            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Open issues</h3>{insights.recent_issues.filter(i=>[i.title,i.author,String(i.number)].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).length?insights.recent_issues.filter(i=>[i.title,i.author,String(i.number)].some(value=>value.toLowerCase().includes(activityQuery.trim().toLowerCase()))).map(i=><div key={i.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={i.url} target="_blank" rel="noreferrer"><strong>#{i.number} {i.title}</strong></a><div style={small}>{i.author||'Unknown'} · {date(i.updated_at)}</div></div>):<p style={small}>{activityQuery?'No issues match this filter.':'No open issues returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Recent commits</h3>{filteredCommits.length?filteredCommits.map(c=><div key={c.sha} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={c.url} target="_blank" rel="noreferrer"><strong>{c.message||'Commit'}</strong></a><div style={small}>{c.sha} · {c.author} · {c.date?date(c.date):'Date unavailable'}</div></div>):<p style={small}>{activityQuery?'No commits match this filter.':'No commits returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Pull requests</h3>{filteredPullRequests.length?filteredPullRequests.map(p=><div key={p.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={p.url} target="_blank" rel="noreferrer"><strong>#{p.number} {p.title}</strong></a><div style={small}>{p.state} · {p.author||'Unknown'} · {date(p.updated_at)}</div></div>):<p style={small}>{activityQuery?'No pull requests match this filter.':'No pull requests returned by GitHub.'}</p>}</article>
+            <article><h3 style={{font:'600 16px Space Grotesk',marginTop:0}}>Open issues</h3>{filteredIssues.length?filteredIssues.map(i=><div key={i.number} style={{padding:'12px 0',borderTop:'1px solid #24334b'}}><a href={i.url} target="_blank" rel="noreferrer"><strong>#{i.number} {i.title}</strong></a><div style={small}>{i.author||'Unknown'} · {date(i.updated_at)}</div></div>):<p style={small}>{activityQuery?'No issues match this filter.':'No open issues returned by GitHub.'}</p>}</article>
           </div>
           {activityQuery&&<button className="btn ghost" style={{marginTop:10}} onClick={()=>setActivityQuery('')}>Clear activity filter</button>}
         </section>
