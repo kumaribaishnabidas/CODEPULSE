@@ -89,7 +89,7 @@ export default function Integrations() {
     <WorkspaceSidebar active="integrations" />
     <section style={{maxWidth:1120,margin:'8px auto'}}>
       <div className="eyebrow">WORKSPACE SETTINGS</div>
-      <h1 style={{fontFamily:'Space Grotesk',fontSize:42}}>GitHub integration</h1>
+      <h1 style={{fontFamily:'system-ui',fontSize:42}}>GitHub integration</h1>
       <p className="muted">Connect GitHub to import public repository metadata. CODEPULSE currently requests identity and public repository metadata permissions only.</p>
       <div className="panel" style={{marginTop:28}} aria-busy={loading}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
@@ -122,7 +122,7 @@ export default function Integrations() {
         {!appBusy&&!appError&&installedRepos.length===0&&<p className="muted" style={{marginBottom:0}}>No app-installed repositories loaded yet.</p>}
       </div>
 
-      <h2 style={{fontFamily:'Space Grotesk',marginTop:36}}>Imported repositories ({repos.length})</h2>
+      <h2 style={{fontFamily:'system-ui',marginTop:36}}>Imported repositories ({repos.length})</h2>
       {loading?<div className="panel muted" role="status">Loading imported repositories…</div>:repos.length===0?<div className="panel muted">No repositories imported yet. Connect GitHub and synchronize to see your public repositories here.</div>:<RepositoryTable repositories={repos} emptyMessage="No imported repositories match your filter." />}
     </section>
   </main>;
