@@ -1,3 +1,5 @@
+import { clearAuthSession } from './lib/session-storage.mjs';
+
 const API = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -47,14 +49,14 @@ export async function authenticatedFetch(path: string, init: RequestInit = {}) {
   }
 
   if (!newAccess) {
-    sessionStorage.clear();
+    clearAuthSession(sessionStorage);
     window.location.href = '/login';
     throw new Error('Your session has expired. Please sign in again.');
   }
 
   response = await request(newAccess);
   if (response.status === 401) {
-    sessionStorage.clear();
+    clearAuthSession(sessionStorage);
     window.location.href = '/login';
   }
   return response;
