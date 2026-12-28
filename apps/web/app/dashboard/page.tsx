@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
 import WorkQueuePanel from '../../components/WorkQueuePanel';
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+const API = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
 type Activity = {sha:string;message:string;author:string;url:string;date:string};
 type WorkItem = {number:number;title:string;state:string;author:string;url:string;updated_at:string};
