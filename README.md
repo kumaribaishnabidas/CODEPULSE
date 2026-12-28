@@ -11,9 +11,11 @@ CODEPULSE connects to GitHub with read-only permissions, imports repository meta
 - SQLAlchemy 2 models and Alembic migrations.
 - GitHub OAuth foundation for public repository metadata, with encrypted token storage.
 - Live commit, pull-request, and issue activity from GitHub.
+- Contributor activity and collaboration metrics, including weekly commit trends and sampled review / merge latency.
+- Repository attention queues for stale pull requests, requested reviews, draft pull requests, stale issues, and unassigned issues.
 - Bounded static source inspection with Python AST complexity and transparent file-level indicators.
 - Next.js web application with landing, authentication, dashboard, and integration settings pages.
-- Expo / React Native mobile client with live repository activity and source-quality indicators.
+- Expo / React Native mobile client with live repository activity, contribution analytics, work-queue summaries, and source-quality indicators.
 - PostgreSQL via Docker Compose and API security tests.
 
 ## Technology
