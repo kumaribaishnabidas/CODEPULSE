@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: 'Terms of Service',
   description: 'Terms for accessing and using CODEPULSE.',
   alternates: { canonical: '/terms' },
+  robots: { index: false, follow: true },
 };
 
 const sections = [
