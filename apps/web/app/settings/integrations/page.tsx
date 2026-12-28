@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { authenticatedFetch } from '../../../lib-api';
-const API = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 type Repo = {id:string;full_name:string;description:string|null;html_url:string;language:string|null;stars:number;forks:number};
 export default function Integrations() {
   const [connected,setConnected]=useState(false),[login,setLogin]=useState(''),[repos,setRepos]=useState<Repo[]>([]);
