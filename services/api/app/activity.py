@@ -37,9 +37,13 @@ def build_activity_timeline(commits, issues, snapshots):
     for commit in commits:
         if not isinstance(commit, dict):
             continue
-        details = commit.get("commit") or {}
-        author = commit.get("author") or {}
-        commit_author = details.get("author") or {}
+        details = commit.get("commit")
+        if not isinstance(details, dict):
+            continue
+        author = commit.get("author")
+        author = author if isinstance(author, dict) else {}
+        commit_author = details.get("author")
+        commit_author = commit_author if isinstance(commit_author, dict) else {}
         occurred = _parse_date(commit_author.get("date"))
         sha = commit.get("sha")
         if not occurred or not isinstance(sha, str) or not sha:
@@ -65,7 +69,9 @@ def build_activity_timeline(commits, issues, snapshots):
         if not occurred or isinstance(number, bool) or not isinstance(number, int):
             continue
         is_pull = isinstance(item.get("pull_request"), dict)
-        actor = (item.get("user") or {}).get("login") or "Unknown contributor"
+        user_data = item.get("user")
+        user_data = user_data if isinstance(user_data, dict) else {}
+        actor = user_data.get("login") or "Unknown contributor"
         title = item.get("title") if isinstance(item.get("title"), str) else "Untitled"
         events.append({
             "id": ("pull-request:" if is_pull else "issue:") + str(number),
