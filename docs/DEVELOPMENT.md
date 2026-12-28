@@ -145,3 +145,7 @@ The contribution panel keeps the last successfully loaded result visible while a
 ## Repository table filtering
 
 Repository search uses a short 180 ms debounce so rapid typing does not recompute the filtered and sorted table on every keystroke. The input remains a native search field, and the live result count reports the rows matching the settled query. Sorting and selection continue to operate on the visible filtered rows.
+
+## API response security headers
+
+The API applies baseline browser security headers to every response: MIME sniffing is disabled, framing is denied, referrer information is restricted to the origin when crossing origins, and camera, microphone and geolocation access are disabled. Existing explicitly set values are preserved. These headers complement—not replace—authentication, authorization, input validation, secret scanning, dependency review, HTTPS, and deployment-specific CORS configuration. A Content Security Policy is not emitted by the API because the web application's asset and script policy must be configured at the frontend deployment boundary.
