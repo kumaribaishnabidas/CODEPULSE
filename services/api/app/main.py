@@ -1,0 +1,34 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from . import models  # noqa: F401
+from .auth import router as auth_router
+from .config import settings
+from .database import engine
+from .github_integration import router as github_router
+
+app = FastAPI(
+    title="CODEPULSE API",
+    version="0.1.0",
+    description="Developer Intelligence Platform API",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+app.include_router(auth_router)
+app.include_router(github_router)
+
+
+@app.get("/health", tags=["operations"])
+def health():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "connected"}
+    except Exception:
+        return {"status": "degraded", "database": "unavailable"}
