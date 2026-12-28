@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .auth import current_user
 from .database import get_db
-from .github_integration import API, repository_access_token, headers
+from .github_integration import API, repository_access_token, headers, raise_for_github_rate_limit
 from .models import GitHubConnection, Repository, RepositorySnapshot, User
 from .rate_limit import rate_limit_auth_endpoint
 
@@ -22,8 +22,7 @@ def _get(client: httpx.Client, url: str, token: str, params: dict | None = None)
     response = client.get(url, headers=headers(token), params=params)
     if response.status_code == 401:
         raise HTTPException(401, "GitHub authorization was revoked. Reconnect GitHub.")
-    if response.status_code == 403 and response.headers.get("X-RateLimit-Remaining") == "0":
-        raise HTTPException(429, "GitHub API rate limit reached. Try again later.")
+    raise_for_github_rate_limit(response)
     response.raise_for_status()
     return response.json()
 
