@@ -197,7 +197,7 @@ def repository_code_quality(
             "long_functions": sum(r["long_functions"] for r in reports),
             "python_parse_errors": sum(bool(r["parse_error"]) for r in reports if r["language"] == "py"),
             "average_python_function_complexity": round(
-                sum(r["average_function_complexity"] for r in parsed_python if r["average_function_complexity"] is not None)
+                sum((r["average_function_complexity"] or 0) * r["functions"] for r in parsed_python)
                 / max(1, sum(r["functions"] for r in parsed_python)), 2
             ) if any(r["functions"] for r in parsed_python) else 0,
             "max_python_function_complexity": max((r["max_function_complexity"] or 0 for r in parsed_python), default=0),
