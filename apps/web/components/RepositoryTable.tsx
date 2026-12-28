@@ -38,7 +38,7 @@ export default function RepositoryTable({
       .sort((a, b) => {
         const comparison = sortBy === 'name'
           ? a.full_name.localeCompare(b.full_name)
-          : (a[sortBy] - b[sortBy]);
+          : sortBy === 'stars' ? a.stars - b.stars : a.forks - b.forks;
         return direction === 'asc' ? comparison : -comparison;
       });
   }, [repositories, query, sortBy, direction]);
