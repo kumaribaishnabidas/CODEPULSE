@@ -96,3 +96,7 @@ The following creator references informed the checklist concepts. The implementa
 - @desidevstudio — planning artifacts: PRD, technical requirements, app flow, UI/UX brief, backend schema, and implementation plan.
 - @krishanu.builds — application security review checklist.
 - The supplied tool-stack and solo-founder tool graphics did not show a creator handle, so no attribution is asserted for those captures.
+
+## Design and release quality gate
+
+Use [Launch Readiness](LAUNCH_READINESS.md) for the product-specific visual anti-pattern review, the 20-point website launch checklist, the 20-point security checklist, and the pull-request quality gate. That document distinguishes implemented controls from partial controls and deployment-only verification; it must be kept current as the product changes.
