@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import ContributionPanel from '../../components/ContributionPanel';
 import WorkQueuePanel from '../../components/WorkQueuePanel';
@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
+  const insightsRequest=useRef(0);
   const api=useCallback(async(path:string)=>{
     const response=await authenticatedFetch(path);
     const data=await response.json();
@@ -32,16 +33,24 @@ export default function Dashboard() {
     return data;
   },[]);
   const loadInsights=useCallback(async(id:string)=>{
-    if(!id){setInsights(null);setQuality(null);return;}
-    setRefreshing(true);setError('');setQualityError('');setQuality(null);
+    const requestId=++insightsRequest.current;
+    if(!id){setInsights(null);setQuality(null);setRefreshing(false);return;}
+    setRefreshing(true);setError('');setQualityError('');
     try{
-      const result=await api(`/repositories/${id}/insights`);
+      const result=await api('/repositories/'+id+'/insights');
+      if(requestId!==insightsRequest.current)return;
       setInsights(result);
-      try{setQuality(await api(`/repositories/${id}/code-quality`));}
-      catch(e){setQualityError(e instanceof Error?e.message:'Source analysis is temporarily unavailable.');}
+      try{
+        const qualityResult=await api('/repositories/'+id+'/code-quality');
+        if(requestId===insightsRequest.current)setQuality(qualityResult);
+      }catch(e){
+        if(requestId===insightsRequest.current)setQualityError(e instanceof Error?e.message:'Source analysis is temporarily unavailable.');
+      }
+    }catch(e){
+      if(requestId===insightsRequest.current)setError(e instanceof Error?e.message:'Could not load repository insights. Existing results are preserved.');
+    }finally{
+      if(requestId===insightsRequest.current)setRefreshing(false);
     }
-    catch(e){setInsights(null);setError(e instanceof Error?e.message:'Could not load repository insights.');}
-    finally{setRefreshing(false);}
   },[api]);
   useEffect(()=>{
     let active=true;
@@ -74,12 +83,12 @@ export default function Dashboard() {
   return <main className="shell workspace-shell">\n    <WorkspaceSidebar active="dashboard" />
     <div className="workspace-page-actions"><button className="btn ghost" onClick={signOut}>Sign out</button></div>
     <section style={{padding:'58px 0 28px'}}><div className="eyebrow">DEVELOPER INTELLIGENCE</div><h1 style={{font:'700 42px Space Grotesk',letterSpacing:-1.5,margin:'12px 0'}}>{user? `Welcome back, ${user.full_name}`:'Your workspace'}</h1><p className="muted">Repository activity and engineering signals from your connected GitHub account.</p></section>
-    {loading?<DashboardSkeleton />:repos.length===0?<section className="panel"><div className="eyebrow">WORKSPACE SETUP</div><h2>No repositories connected yet</h2><p className="muted">Connect GitHub and import repositories to start exploring activity, collaboration and maintenance signals grounded in source data.</p>{error&&<p className="notice" role="alert">{error}</p>}<div style={{display:'flex',gap:10,flexWrap:'wrap'}}><a className="btn" href="/settings/integrations">Connect GitHub</a><a className="btn ghost" href="/login">Return to sign in</a></div></section>:<>
+    {loading?<DashboardSkeleton />:repos.length===0?<section className="panel"><div className="eyebrow">WORKSPACE SETUP</div><h2>No repositories connected yet</h2><p className="muted">Connect GitHub and import repositories to start exploring activity, collaboration and maintenance signals grounded in source data.</p>{error&&<div className="notice" role="alert">{error} <button className="btn ghost" onClick={()=>window.location.reload()}>Retry workspace</button></div>}<div style={{display:'flex',gap:10,flexWrap:'wrap'}}><a className="btn" href="/settings/integrations">Connect GitHub</a><a className="btn ghost" href="/login">Return to sign in</a></div></section>:<>
       <section className="panel" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap'}}>
         <div><div className="eyebrow">ACTIVE REPOSITORY</div><div style={{font:'600 20px Space Grotesk',marginTop:8}}>{repos.find(r=>r.id===selected)?.full_name||'Select a repository'}</div><p style={small}>{repos.find(r=>r.id===selected)?.description||'Live repository signals'}</p></div>
         <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}><select aria-label="Select repository" value={selected} onChange={e=>{setSelected(e.target.value);loadInsights(e.target.value);}} style={{background:'#0b1422',color:'#edf2ff',border:'1px solid #31415c',borderRadius:9,padding:12,maxWidth:280}}>{repos.map(r=><option value={r.id} key={r.id}>{r.full_name}</option>)}</select><button className="btn" disabled={refreshing} onClick={()=>loadInsights(selected)}>{refreshing?'Refreshing…':'Refresh insights'}</button></div>
       </section>
-      {error&&<p className="notice" role="alert">{error}</p>}
+      {error&&<div className="notice" role="alert" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><span>{error}</span><button className="btn ghost" disabled={refreshing} onClick={()=>loadInsights(selected)}>Retry insights</button></div>}
       {insights&&<><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,margin:'24px 0 12px',flexWrap:'wrap'}}><h2 style={{font:'600 22px Space Grotesk'}}>Repository signals</h2><span style={small}>30-day window · refreshed {date(insights.generated_at)}</span></div>
         <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:14}}>
           {[['Commits · 30 days',insights.metrics.commits_last_30_days],['Open pull requests',insights.metrics.open_pull_requests],['Merged PRs · 30 days',insights.metrics.merged_pull_requests_last_30_days],['Open issues',insights.metrics.open_issues]].map(([label,value])=><article className="panel" key={label}><div style={small}>{label}</div><div style={{font:'700 34px Space Grotesk',marginTop:10}}>{value}</div></article>)}
