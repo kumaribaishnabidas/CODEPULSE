@@ -23,11 +23,9 @@ class InMemoryRateLimiter:
             if len(events) >= limit:
                 return max(1, int(window_seconds - (now - events[0])))
             events.append(now)
-            # Bound memory if clients generate many distinct source keys.
-            if len(self._events) > 10_000:
-                expired = [item for item, values in self._events.items() if not values or values[-1] <= cutoff]
-                for item in expired:
-                    self._events.pop(item, None)
+            # Hard cap state even if an attacker cycles through many source keys.
+            while len(self._events) > 10_000:
+                self._events.pop(next(iter(self._events)))
             return None
 
     def clear(self) -> None:
