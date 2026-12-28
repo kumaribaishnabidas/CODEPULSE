@@ -260,3 +260,12 @@ button,select{color:inherit}
 .activity-detail-message p{margin:0;color:#dce6f5;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:650px){.activity-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-detail-heading{align-items:flex-start}}
 @media(max-width:420px){.activity-detail-grid{grid-template-columns:1fr}.activity-source-link{margin:6px 0 0;display:block}}
+
+
+/* Activity timeline controls */
+.activity-filter-group{display:flex;align-items:flex-end;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.activity-filter-group .activity-filter{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.activity-filter-group select{min-width:118px}
+.activity-results-count{margin:12px 0;color:#8294ad;font-size:11px;letter-spacing:.25px}
+@media(max-width:720px){.activity-list-heading{align-items:flex-start;flex-direction:column;gap:14px}.activity-filter-group{justify-content:flex-start;width:100%}}
+@media(max-width:460px){.activity-filter-group{display:grid;grid-template-columns:1fr 1fr;width:100%}.activity-filter-group .activity-filter:last-child{grid-column:1/-1}.activity-filter-group select{width:100%}}
