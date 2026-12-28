@@ -277,7 +277,23 @@ export default function Dashboard() {
                   })}
                   <p style={{...small,gridColumn:'1 / -1'}}>Latest: {new Date(latest.captured_at).toLocaleString()} · Previous: {new Date(previous.captured_at).toLocaleString()}. A higher maintenance index is not necessarily proof of better runtime quality; it is a change in the same heuristic sample-based measure.</p>
                 </div>;
-              })()}</>}
+              })()}
+              {visibleQualitySnapshots.length>0&&<div style={{overflowX:'auto',marginTop:16}}>
+                <table style={{width:'100%',borderCollapse:'collapse',minWidth:760,textAlign:'left'}}>
+                  <thead><tr>{['Captured','Index','Band','Source lines','Functions','Long functions','TODO markers','Python avg. complexity'].map(label=><th key={label} style={{padding:'10px 8px',borderBottom:'1px solid #31415c',fontSize:12,color:'#9ba9bf',whiteSpace:'nowrap'}}>{label}</th>)}</tr></thead>
+                  <tbody>{visibleQualitySnapshots.map(snapshot=><tr key={snapshot.id}>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b',whiteSpace:'nowrap'}}>{new Date(snapshot.captured_at).toLocaleString()}</td>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.maintenance_health.score===null?'—':snapshot.maintenance_health.score}</td>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.maintenance_health.band}</td>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.summary.total_lines.toLocaleString()}</td>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.summary.functions}</td>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.summary.long_functions}</td>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.summary.todo_markers}</td>
+                    <td style={{padding:'11px 8px',borderBottom:'1px solid #24334b'}}>{snapshot.summary.average_python_function_complexity===null?'—':snapshot.summary.average_python_function_complexity}</td>
+                  </tr>)}</tbody>
+                </table>
+              </div>}
+            </>}
             </section>
             <section style={{marginTop:22}}>
               <h3 style={{font:'600 17px Space Grotesk',margin:'0 0 6px'}}>Language footprint</h3>
