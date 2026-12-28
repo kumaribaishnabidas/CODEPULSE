@@ -155,3 +155,10 @@ Before merging a user-facing or security-sensitive change:
 The authenticated dashboard includes a side-by-side comparison for two connected repositories. It runs the existing bounded source-analysis endpoint for each repository, displays sample coverage and truncation, and exports current indicators to CSV. It also reads the two most recent saved source-quality snapshots per repository and shows metric deltas.
 
 Historical deltas are descriptive rather than prescriptive: increases in lines, TODO markers, or function counts are not automatically positive or negative. The maintenance signal index remains heuristic and must not be used as a definitive quality score or a proxy for developer performance. The comparison page does not bypass repository ownership checks; each source-analysis and snapshot request is scoped to the authenticated user's repository.
+
+
+## Repository activity timeline
+
+The workspace includes a repository-scoped activity timeline at `/dashboard/activity`. It combines GitHub commits, issues, pull requests, and locally stored source-analysis snapshots into one newest-first feed. The API checks repository ownership against the authenticated user and uses the existing encrypted GitHub credential flow; credentials remain server-side.
+
+The feed is intentionally bounded to a 90-day window, at most 50 commits, 50 issues/pull requests, 30 source-analysis snapshots, and 100 rendered events. GitHub issue and pull-request entries use creation dates; commits use commit-author dates. The UI exposes sample-cap indicators and the endpoint returns its methodology and sample counts. The timeline is descriptive activity history, not a productivity or code-quality score. No repository code is executed.
