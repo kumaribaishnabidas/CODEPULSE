@@ -26,7 +26,7 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 22, maxWidth: 860 }}>
           <div style={{ color: '#8fb7aa', fontSize: 17, fontWeight: 700, letterSpacing: 4 }}>DEVELOPER INTELLIGENCE PLATFORM</div>
-          <div style={{ fontSize: 68, lineHeight: 1.08, fontWeight: 700, letterSpacing: -3 }}>See the work.<br />Understand the flow.</div>
+          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 68, lineHeight: 1.08, fontWeight: 700, letterSpacing: -3 }}> <span>See the work.</span><span>Understand the flow.</span></div>
           <div style={{ color: '#aab7c8', fontSize: 25, lineHeight: 1.5 }}>GitHub activity, collaboration signals, work queues, and transparent source indicators.</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 9, height: 72, borderBottom: '1px solid #34445a', paddingBottom: 1 }}>
