@@ -33,8 +33,8 @@ Configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_CALLBACK_URL`, `FR
 
 Authenticated endpoints:
 
-- `GET /api/v1/integrations/github/connect` — returns the GitHub authorization URL.
-- `GET /api/v1/integrations/github/callback` — validates signed, time-limited state, exchanges the code, and stores the encrypted token.
+- `GET /api/v1/integrations/github/connect` — creates a persisted, expiring one-time nonce and returns the GitHub authorization URL.
+- `GET /api/v1/integrations/github/callback` — validates signed, time-limited state, atomically consumes its nonce once across API workers, exchanges the code, and stores the encrypted token.
 - `GET /api/v1/integrations/github/status` — reports connection status.
 - `POST /api/v1/integrations/github/repositories/sync` — imports the connected account's public repositories.
 - `GET /api/v1/integrations/github/repositories` — lists repositories imported for the current CODEPULSE user.
@@ -42,7 +42,7 @@ Authenticated endpoints:
 - `GET /api/v1/repositories/{repository_id}/code-quality` — performs bounded static inspection of eligible source files on the repository default branch.
 - `DELETE /api/v1/integrations/github/disconnect` — removes the connection and imported repository records.
 
-Apply schema changes with `alembic upgrade head` from `services/api`. Never expose the GitHub token to the browser or mobile client.
+Apply schema changes with `alembic upgrade head` from `services/api`. Migration `0005_github_oauth_states` creates the shared nonce store; expired state records are pruned when a new OAuth flow starts. A callback with a missing, expired, mismatched, or previously consumed nonce is rejected before any GitHub token exchange. Never expose the GitHub token to the browser or mobile client.
 
 
 ## Repository insights
