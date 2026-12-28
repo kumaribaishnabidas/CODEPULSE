@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
+import ContributionPanel from '../../components/ContributionPanel';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 type Repo = {id:string;full_name:string;html_url:string;language:string|null;stars:number;forks:number;description:string|null};
@@ -96,6 +97,7 @@ export default function Dashboard() {
             <p style={{...small,marginTop:14}}>Python complexity uses AST decision-point counts. JavaScript/TypeScript function lengths are approximate. These indicators are not a security audit, full linter, or definitive maintainability score.</p>
           </>}
         </section>
+        <ContributionPanel repositoryId={selected} />
         <p style={{...small,marginTop:18}}>Repository activity is fetched live from GitHub. CODEPULSE does not infer individual developer productivity from commit counts.</p>
       </>}
     </>}
