@@ -34,7 +34,7 @@ This document translates the supplied SaaS UX and security references into a pra
 | Custom 404 | Application routing | Provide a branded not-found page with safe links to Home and Dashboard. |
 | Mobile layout | Web and Expo clients | Test narrow widths, touch targets, overflow, and navigation on real devices. |
 | Destructive-action protection | Disconnect and future delete actions | Explain impact, require confirmation, and distinguish local sign-out from remote disconnect. |
-| Graceful error recovery | API requests and imports | Preserve context, show actionable errors, allow retry, and never discard user work silently. |
+| Graceful error recovery | Dashboard insights, contribution analytics, repository work queue, and imports | Preserve already-loaded dashboard results on refresh failures; expose retry actions for insights, contribution analytics, and work queue. Never claim an import succeeded before the API confirms it. |
 
 ## Security review checklist
 
