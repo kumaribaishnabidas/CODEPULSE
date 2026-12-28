@@ -34,6 +34,16 @@ type Contributions = {
   collaboration: { average_first_review_hours: number | null; average_merge_hours: number | null; pull_requests_in_sample: number };
   scope: { commit_sample_capped: boolean; reviews_sampled: boolean };
 };
+type WorkQueue = {
+  summary: {
+    stale_pull_requests: number;
+    pull_requests_awaiting_requested_reviewers: number;
+    draft_pull_requests: number;
+    stale_issues: number;
+    unassigned_issues: number;
+  };
+  scope: { sample_may_be_truncated: boolean };
+};
 type Quality = {
   scope: { files_analyzed: number; files_available: number; truncated: boolean };
   summary: {
@@ -52,6 +62,7 @@ export default function Dashboard() {
   const [insights, setInsights] = useState<Insights | null>(null);
   const [quality, setQuality] = useState<Quality | null>(null);
   const [contributions, setContributions] = useState<Contributions | null>(null);
+  const [workQueue, setWorkQueue] = useState<WorkQueue | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -77,6 +88,7 @@ export default function Dashboard() {
       setInsights(null);
       setQuality(null);
       setContributions(null);
+      setWorkQueue(null);
       return;
     }
     setRefreshing(true);
@@ -94,10 +106,16 @@ export default function Dashboard() {
       } catch {
         setContributions(null);
       }
+      try {
+        setWorkQueue(await request(`/repositories/${repositoryId}/work-queue`));
+      } catch {
+        setWorkQueue(null);
+      }
     } catch (err) {
       setInsights(null);
       setQuality(null);
       setContributions(null);
+      setWorkQueue(null);
       setError(err instanceof Error ? err.message : 'Could not load repository data.');
     } finally {
       setRefreshing(false);
@@ -215,6 +233,22 @@ export default function Dashboard() {
               </>
             ) : (
               <Text style={styles.copy}>Contribution analytics are unavailable right now. Refresh the repository to try again.</Text>
+            )}
+          </View>
+
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Repository attention queue</Text>
+            {workQueue ? (
+              <>
+                <View style={styles.qualityRow}><Text style={styles.muted}>Stale pull requests · 7+ days</Text><Text style={styles.value}>{workQueue.summary.stale_pull_requests}</Text></View>
+                <View style={styles.qualityRow}><Text style={styles.muted}>Awaiting requested review</Text><Text style={styles.value}>{workQueue.summary.pull_requests_awaiting_requested_reviewers}</Text></View>
+                <View style={styles.qualityRow}><Text style={styles.muted}>Draft pull requests</Text><Text style={styles.value}>{workQueue.summary.draft_pull_requests}</Text></View>
+                <View style={styles.qualityRow}><Text style={styles.muted}>Stale issues · 14+ days</Text><Text style={styles.value}>{workQueue.summary.stale_issues}</Text></View>
+                <View style={styles.qualityRow}><Text style={styles.muted}>Unassigned issues</Text><Text style={styles.value}>{workQueue.summary.unassigned_issues}</Text></View>
+                {workQueue.scope.sample_may_be_truncated ? <Text style={styles.warning}>Queue is sampled to 50 pull requests and 50 issues.</Text> : null}
+              </>
+            ) : (
+              <Text style={styles.copy}>Work queue data is unavailable right now. Refresh the repository to try again.</Text>
             )}
           </View>
 
