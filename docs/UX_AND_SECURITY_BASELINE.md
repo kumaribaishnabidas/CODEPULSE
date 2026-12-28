@@ -16,7 +16,7 @@ This document translates the supplied SaaS UX and security references into a pra
 | Pattern | CODEPULSE application | Adoption rule |
 |---|---|---|
 | Optimistic updates | Future repository labels, saved filters, and preferences | Use only for reversible mutations; rollback on API failure. Do not optimistically claim imports succeeded. |
-| Skeleton loaders | Dashboard metrics, activity lists, repository panels | Match the final content geometry and retain an accessible loading label. |
+| Skeleton loaders | Initial dashboard workspace load | Accessible loading skeleton with responsive metric/list placeholders and reduced-motion support. |
 | Command palette | Global quick navigation | Available with the visible Quick navigation control and Ctrl/Cmd+K. |
 | Persistent navigation | Dashboard and integration settings | Shared responsive workspace sidebar keeps primary destinations reachable. |
 | Loading and empty states | Workspace, repository list, activity, quality panels | Explain what is loading or why there is no data, with a useful next action. |
@@ -82,7 +82,7 @@ Run this checklist for each feature and before production releases.
 - CODEPULSE source-quality indicators are static maintainability signals, not a vulnerability scanner or full security audit.
 - Public-repository anonymous GitHub reads are subject to GitHub's unauthenticated rate limits.
 - GitHub App import is read-only and public-repository-only in the current implementation.
-- Tier-based UI, referral workflows, autosave, live throttled telemetry, skeleton loaders, and advanced server-backed work-queue filtering are deliberately deferred until there is a real product/API requirement.
+- Tier-based UI, referral workflows, autosave, live throttled telemetry, and advanced server-backed work-queue filtering are deliberately deferred until there is a real product/API requirement.
 - Production security posture cannot be certified from source code alone; deployment configuration and runtime behavior must also be tested.
 
 ## Inspiration and attribution
