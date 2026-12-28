@@ -21,6 +21,7 @@ from .auth import current_user
 from .database import get_db
 from .github_integration import API, repository_access_token, headers
 from .models import GitHubConnection, Repository, SourceQualitySnapshot, User
+from .rate_limit import rate_limit_auth_endpoint
 
 router = APIRouter(prefix="/api/v1/repositories", tags=["code quality"])
 
@@ -428,7 +429,7 @@ def _github_get(client: httpx.Client, url: str, token: str, params: dict | None 
     return response.json()
 
 
-@router.get("/{repository_id}/code-quality")
+@router.get("/{repository_id}/code-quality", dependencies=[Depends(rate_limit_auth_endpoint("repository_code_quality", 5, 300))])
 def repository_code_quality(
     repository_id: str,
     user: User = Depends(current_user),
