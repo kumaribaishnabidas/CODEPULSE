@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { authenticatedFetch } from '../lib-api';
 import { countUniqueWorkItems, filterWorkQueueGroups, summarizeUniqueWorkItems } from '../lib/work-queue-filter.mjs';
 import { serializeCsv } from '../lib/snapshot-csv.mjs';
@@ -59,15 +59,19 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
   const [retryCount, setRetryCount] = useState(0);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<QueueFilter>('all');
+  const loadedRepositoryId = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true);
       setError('');
-      setData(null);
-      setQuery('');
-      setCategory('all');
+      if (loadedRepositoryId.current !== repositoryId) {
+        setData(null);
+        setQuery('');
+        setCategory('all');
+        loadedRepositoryId.current = repositoryId;
+      }
       try {
         const response = await authenticatedFetch(`/repositories/${repositoryId}/work-queue`);
         const result = await response.json();
@@ -100,13 +104,14 @@ export default function WorkQueuePanel({ repositoryId }: { repositoryId: string 
   const uniqueFlaggedCount = countUniqueWorkItems(groups);
 
   return (
-    <section style={{ ...panel, marginTop: 18 }}>
+    <section style={{ ...panel, marginTop: 18 }} aria-busy={loading}>
       <div className="eyebrow">MAINTENANCE SIGNALS</div>
       <h2 style={{ font: '600 22px system-ui', margin: '8px 0' }}>Repository attention queue</h2>
       <p style={muted}>Find open work that may need triage, ownership or review.</p>
-      {loading ? <p style={muted}>Loading open pull requests and issues…</p> :
+      {loading && !data ? <div className="dashboard-skeleton" role="status" aria-label="Loading repository attention queue"><div className="skeleton-heading"><i /><i /><i /></div><div className="skeleton-panels"><div className="skeleton-card skeleton-list"><i /><i /><i /><i /></div><div className="skeleton-card skeleton-list"><i /><i /><i /><i /></div><div className="skeleton-card skeleton-list"><i /><i /><i /><i /></div></div></div> :
         error ? <div className="notice" role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><span>{error}</span><button className="btn ghost" onClick={() => setRetryCount(value => value + 1)}>Retry queue</button></div> :
         data ? <>
+          {loading && <p style={muted} role="status">Refreshing queue. Showing the last successful results until the update completes.</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, marginTop: 16 }}>
             {[
               ['Stale PRs', data.summary.stale_pull_requests],
